@@ -39,6 +39,8 @@ export interface AssignmentPlugin<D> {
   /** Up to three letters shown as decoration on the home card ("/" draws a separator). */
   cardTiles: string[];
   editor: { label: string; hint: string; placeholder: string };
+  /** How the saved items are counted on the edit screen; words by default ("5 מילים"). Feminine nouns only ("שמורות"). */
+  countLabel?(n: number): string;
 
   parse(text: string): ParseResult<D>;
   toText(data: D): string;

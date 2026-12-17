@@ -8,12 +8,13 @@ Assignment types:
 - **Confusing Letters** (אותיות מבלבלות): the same game, with letters that sound alike (ס/צ, ק/כ, א/ע/ה…) mixed into the tray. The parent writes each word followed by its confusing letters, e.g. `כַּעַס ק צ ה א`.
 - **Choose Word** (בחרו את המילה): the word is spoken and the kid taps the correct spelling among 2–4 words. The parent writes the correct word first, then 1–3 wrong spellings, e.g. `כַּעַס קַעַס כַּאַס קַאַס`.
 - **How do you say?** (איך אומרים?): flashcards for words in another language. The card shows a Hebrew word; a tap turns it over to the word in Arabic or English, spoken by that language's device voice. Then the kid answers "ידעתי" or "עוד לא"; "עוד לא" cards come back at the end. A switch on the start screen turns the cards around: the foreign word first, and the kid says what it means in Hebrew. Each line: Hebrew `|` the word in its own letters `|` how to read it in Hebrew letters (optional), e.g. `דוד | خَال | חַ׳אל` or `ילד | child`.
+- **Quiz** (חידון): up to 30 multiple-choice questions, each with 2–4 answers and one correct. Questions come in random order, and so do the answers of each question. The parent pastes the questions as they appear on a worksheet — a question on its own line, then its answers (`א. … ב. … ג. … ד. …`, on one line or one per line) — and marks the correct answer with `*` at its end, e.g. `א. דמוקרטיה* ב. מונרכיה ג. תיאוקרטיה ד. קומוניזם`.
 
 The home screen shows only the activities that have content this week; new activities appear on the edit screen.
 
 On the edit screen, **שיתוף קישור** shares the full link. For WhatsApp, **יצירת קישור קצר** makes a short link through tny.lv (the full link is sent to that service), valid for 7 days; tap again to share it. The Import box needs the full link. The short link is made by a small Vercel function (`api/shorten.ts`, included in the free Hobby plan), so it works only on the deployed site and previews, not with `npm run dev`.
 
-On the edit screen, **הגדרות** sets how long the popup after a word stays when it shows a right/wrong pair — a letter pair in Confusing Letters or a word pair in Choose Word (1.5–8 seconds, default 3). Every other popup keeps its normal length. It's saved on that device only.
+On the edit screen, **הגדרות** sets how long the popup after a word stays when it shows a right/wrong pair — a letter pair in Confusing Letters, a word pair in Choose Word, or the right answer next to the tried ones in the Quiz (1.5–8 seconds, default 3). Every other popup keeps its normal length. It's saved on that device only.
 
 ## Run it on your computer
 
@@ -58,6 +59,7 @@ src/
     confusing-letters/     parse + validation, editor preview, plugin object
     choose-word/           parse + validation, round logic, game screen, editor preview, plugin object
     flashcards/            "איך אומרים?": parse + validation, round logic (with repeats), card screen, preview, plugin object
+    quiz/                  "חידון": parse + validation, game screen (Choose Word's round logic), preview, plugin object
   ui/          home screen, edit screen, dialogs
 tests/unit/    unit tests (Vitest)
 tests/e2e/     browser smoke tests on phone-sized screens (Playwright)
@@ -84,9 +86,10 @@ Automated tests can't cover these:
 - [ ] Niqqud renders correctly on the tiles, including small tiles in 10-letter words.
 - [ ] Confusing Letters with 15 tiles on the smallest phone you have: all tiles fit without scrolling and are easy to tap.
 - [ ] Choose Word with 4 long words (8–10 letters with niqqud) on the smallest phone: one column, readable niqqud, no scrolling.
+- [ ] Quiz with a 100-character question and four 30-character answers on the smallest phone: no scrolling, answers easy to tap; the speaker reads the question and the answers with their letters in an acceptable way.
 - [ ] Tap and drag both work; the page doesn't scroll while dragging.
 - [ ] Edit screen → הגדרות: the time the letter pair stays after a word feels right for the kid.
-- [ ] Share link with a full week of all four activities (20 words each, 4 options per Choose Word line, 30 three-part Arabic cards with harakat at the 20-character limit), sent and opened from WhatsApp, loads all four.
+- [ ] Share link with a full week of all five activities (20 words each, 4 options per Choose Word line, 30 three-part Arabic cards with harakat at the 20-character limit, 30 quiz questions with 4 answers), sent and opened from WhatsApp, loads all five.
 - [ ] Preview deploy: the function runs. In Vercel → the deployment → Functions, `api/shorten` is listed, and after one tap on "יצירת קישור קצר" its log shows no error (e.g. no `ERR_MODULE_NOT_FOUND`).
 - [ ] Edit screen → "יצירת קישור קצר" on the live site (iPhone and Android): the short link and its expiry date appear, "שיתוף הקישור הקצר" opens the share sheet, and the link opened from WhatsApp loads the content. If it says it couldn't make the link, check the function's log in Vercel (Project → Logs, `/api/shorten`).
 - [ ] Edit screen → "הוספת ניקוד" on the live site (iPhone and Android): type 5–10 plain words, tap "ניקוד", the sheet shows the options with readable niqqud, a choice can be changed, "העתקה" copies them and they paste into an activity. If it fails, check whether Dicta changed its address (`NAKDAN_URL` in `src/platform/nakdan.ts`).
