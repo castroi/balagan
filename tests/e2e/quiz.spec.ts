@@ -105,14 +105,25 @@ test('questions come in random order, and the answers too', async ({ page }) => 
 test.describe('small phone (360×640)', () => {
   test.use({ viewport: { width: 360, height: 640 } });
 
-  test('the longest question with 4 of the longest answers fits without scrolling', async ({ page }) => {
-    const q = `${'מה היה תפקידה של האגורה בעיר-המדינה '.repeat(4)}`.slice(0, 99) + '?';
-    const long = (n: number) => `תשובה ארוכה מאוד מספר ${n} עם עוד`.slice(0, 30);
-    await saveQuiz(page, `${q}\nא. ${long(1)}* ב. ${long(2)} ג. ${long(3)} ד. ${long(4)}`);
-    await start(page);
-    await page.screenshot({ path: 'test-results/quiz-360.png' });
-    expect(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBe(false);
-    const clipped = await answers(page).evaluateAll((els) => els.some((e) => e.scrollWidth > e.clientWidth));
-    expect(clipped).toBe(false);
-  });
+  // Average text, and the widest Hebrew letters (ש, מ, ם) that wrap into the most lines.
+  const CASES = [
+    { name: 'average', q: 'מה היה תפקידה של האגורה בעיר-המדינה ', a: (n: number) => `תשובה ארוכה מאוד מספר ${n} עם עוד` },
+    { name: 'wide letters', q: 'שמש משמשת שמשם ', a: (n: number) => `${n} שמשמש משמש שמשמשם שמשמ ממשמשם` },
+  ];
+  for (const c of CASES) {
+    test(`the longest question with 4 of the longest answers fits without scrolling (${c.name})`, async ({ page }) => {
+      const q = c.q.repeat(10).slice(0, 99) + '?';
+      const long = (n: number) => c.a(n).slice(0, 30).trim();
+      await saveQuiz(page, `${q}\nא. ${long(1)}* ב. ${long(2)} ג. ${long(3)} ד. ${long(4)}`);
+      await start(page);
+      await page.screenshot({ path: `test-results/quiz-360-${c.name.replace(' ', '-')}.png` });
+      expect(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBe(false);
+      const clipped = await answers(page).evaluateAll((els) => els.some((e) => e.scrollWidth > e.clientWidth));
+      expect(clipped).toBe(false);
+      // Also after a wrong answer (the message line) and during the celebration.
+      await answers(page).nth((await answerTexts(page)).indexOf(long(2))).click();
+      await expect(page.locator('.message')).toHaveText('כמעט! נסו שוב');
+      expect(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBe(false);
+    });
+  }
 });

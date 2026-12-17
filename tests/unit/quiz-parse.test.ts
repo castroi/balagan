@@ -71,7 +71,13 @@ describe('quiz parse', () => {
 
   it('reports answers out of order, or more than 4', () => {
     expect(parseQuiz('מה?\nא. כן*\nג. לא').errors).toContain('שורה 3: ציפינו לתשובה ב, ולא ג');
-    expect(parseQuiz('מה?\nא. 1* ב. 2 ג. 3 ד. 4\nא. 5').errors).toContain('שאלה 1: יותר מ-4 תשובות');
+    expect(parseQuiz('מה?\nא. 1* ב. 2 ג. 3 ד. 4\nא. 5 ב. 6').errors).toEqual([
+      'שורה 3: תשובות בלי שאלה — כתבו את השאלה בשורה שלפניהן',
+    ]);
+    // A 5th answer is reported, on one line or on its own line — never joined to answer ד.
+    expect(parseQuiz('מה?\nא. 1* ב. 2 ג. 3 ד. 4 ה. 5').errors).toEqual(['שאלה 1: 5 תשובות, אפשר עד 4']);
+    expect(parseQuiz('מה?\nא. 1* ב. 2 ג. 3 ד. 4\nה. 5').errors).toEqual(['שאלה 1: 5 תשובות, אפשר עד 4']);
+    expect(parseQuiz('מה?\nא. 1* ב. 2 ג. 3 ד. 4 ה. 5 ו. 6\nז. 7').errors).toContain('שאלה 1: 6 תשובות, אפשר עד 4');
   });
 
   it('reports an empty or repeated answer', () => {
@@ -104,9 +110,36 @@ describe('quiz parse', () => {
     expect(r.warnings).toEqual(['שאלות שמופיעות פעמיים: ג׳ירפה?']);
   });
 
+  it('keeps a number that starts the question', () => {
+    expect(parseQuiz('3.14 הוא?\nא. פאי* ב. אפס').data!.items[0].q).toBe('3.14 הוא?');
+    expect(parseQuiz('12) 3.14 הוא?\nא. פאי* ב. אפס').data!.items[0].q).toBe('3.14 הוא?');
+  });
+
+  it('a quote mark stays an apostrophe; an apostrophe after a Hebrew letter is a geresh', () => {
+    const r = parseQuiz("מהי 'פוליס'?\nא) 'עיר' ומדינה* ב' צ'יפס");
+    expect(r.errors).toEqual([]);
+    expect(r.data!.items[0]).toEqual({ q: "מהי 'פוליס'?", a: ["'עיר' ומדינה", 'צ׳יפס'], c: 0 });
+    // Curly quotes too; a geresh word inside quotes stays a geresh.
+    expect(parseQuiz('מה זה ‘ג’ירפה’?\nא. חיה* ב. צמח').data!.items[0].q).toBe("מה זה 'ג׳ירפה'?");
+    expect(parseQuiz("מי זה צ'רצ'יל?\nא. מדינאי* ב. צייר").data!.items[0].q).toBe('מי זה צ׳רצ׳יל?');
+  });
+
+  it('allows only Hebrew letters (a foreign word must not be read by the Hebrew voice)', () => {
+    const hint = 'בחידון רק עברית (מילים בשפה אחרת: "איך אומרים?")';
+    expect(parseQuiz("איך אומרים כלב?\nא. dog* ב. cat").errors).toEqual([
+      `שאלה 1, תשובה א: התו "d" אינו אות עברית — ${hint}`,
+      `שאלה 1, תשובה ב: התו "c" אינו אות עברית — ${hint}`,
+    ]);
+    expect(parseQuiz("What's this?\nא. כן* ב. לא").errors).toEqual([`שאלה 1: התו "W" אינו אות עברית — ${hint}`]);
+    expect(parseQuiz('מה זה خال?\nא. דוד* ב. לא').errors).toEqual([`שאלה 1: התו "خ" אינו אות עברית — ${hint}`]);
+  });
+
   it('round-trips through the editor text', () => {
     const data = parseQuiz(EXAMPLE).data!;
     expect(toText(data)).toBe(EXAMPLE);
+    const quoted = parseQuiz("מהי 'פוליס'?\nא. 'עיר'* ב. צ'יפס").data!;
+    expect(parseQuiz(toText(quoted)).data).toEqual(quoted);
+    expect(deserializeQuiz(JSON.parse(JSON.stringify(quoted)), 1)).toEqual(quoted);
     expect(parseQuiz(toText(data)).data).toEqual(data);
   });
 });
@@ -130,6 +163,8 @@ describe('quiz deserialize', () => {
     expect(deserializeQuiz({ items: [{ q: 'מה?', a: ['כן'], c: 0 }] }, 1)).toBeNull();
     expect(deserializeQuiz({ items: [{ q: 'מה?', a: ['כן', 'כן'], c: 0 }] }, 1)).toBeNull();
     expect(deserializeQuiz({ items: [] }, 1)).toBeNull();
+    // A line break inside a stored question would split it in the editor.
+    expect(deserializeQuiz({ items: [{ q: 'מה\nזה?', a: ['כן', 'לא'], c: 0 }] }, 1)).toBeNull();
   });
 
   it('checks stored data against the safety cap, not the editor limit', () => {

@@ -1,4 +1,4 @@
-import { describeChar, GERESH, hasValidMarks, hebrewRuns, normalizeText, splitTiles } from '../../core/unicode';
+import { cleanText, describeChar, GERESH, hasValidMarks, hebrewRuns, MARK_CLASS, splitTiles } from '../../core/unicode';
 import type { ParseResult } from '../types';
 
 /** Questions per quiz in the editor. */
@@ -19,6 +19,8 @@ export const CORRECT_MARK = '*';
 
 /** The answer labels, in order. */
 export const LABELS = ['א', 'ב', 'ג', 'ד'] as const;
+/** Labels recognised when reading: two past ד, so a 5th answer is reported instead of joining answer ד. */
+const READ_LABELS = [...LABELS, 'ה', 'ו'];
 
 /** One question, stored as the parent typed it: the answers in their order, and which one is correct. */
 export interface QuizItem {
@@ -35,12 +37,46 @@ export interface QuizData {
 /** Letters only: niqqud and other combining marks don't count toward the length. */
 const visibleLength = (text: string) => [...text.replace(/\p{M}/gu, '')].length;
 
-// "1." / "1)" / "12 ." before a question.
-const NUMBERING = /^\d{1,3}\s*[.)]\s*/;
+// "1." / "1)" / "12 ." before a question — not a number in the question itself ("3.14 הוא…").
+const NUMBERING = /^\d{1,3}\s*[.)](?!\d)\s*/;
+
+const HEBREW_LETTER = /[\u05D0-\u05EA]/;
+const MARK = new RegExp(`[${MARK_CLASS}]`);
+const APOSTROPHE = /['‘’]/;
+
+/**
+ * Cleans one line: an apostrophe right after a Hebrew letter is a geresh (ג׳ירפה, א׳); an apostrophe
+ * used as a quote mark ('פוליס') stays an ASCII apostrophe, so it isn't reported as a geresh without a letter.
+ */
+export function quizText(line: string): string {
+  const text = cleanText(line);
+  let out = '';
+  let open = false;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if (!APOSTROPHE.test(char)) {
+      out += char;
+      continue;
+    }
+    let j = i - 1;
+    while (j >= 0 && MARK.test(text[j])) j--;
+    const prev = j >= 0 ? text[j] : '';
+    const next = text[i + 1] ?? '';
+    if (HEBREW_LETTER.test(prev) && (!open || HEBREW_LETTER.test(next))) {
+      out += GERESH;
+    } else {
+      // An opening quote before a word, or the closing one after it.
+      if (HEBREW_LETTER.test(prev)) open = false;
+      else if (!/[\p{L}\p{N}]/u.test(prev) && /\p{L}/u.test(next)) open = true;
+      out += "'";
+    }
+  }
+  return out;
+}
 // A label after its letter: "א." "א)" "א׳" (the apostrophe is already a geresh), optionally "(א)".
 // A geresh counts only before a space: "ג׳ירפה" starts a question, not answer ג.
 const LABEL_END = `\\s*(?:[.)]|${GERESH}(?=\\s))`;
-const LINE_LABEL = new RegExp(`^\\(?([${LABELS.join('')}])${LABEL_END}\\s*`);
+const LINE_LABEL = new RegExp(`^\\(?([${READ_LABELS.join('')}])${LABEL_END}\\s*`);
 
 /** Splits an answers line at its labels, in order (א, then ב…), so a label-like letter inside an answer stays text. */
 function splitAnswers(line: string, first: number): { label: number; text: string }[] {
@@ -48,7 +84,7 @@ function splitAnswers(line: string, first: number): { label: number; text: strin
   let label = first;
   let rest = line.replace(LINE_LABEL, '');
   for (;;) {
-    const next = LABELS[label + 1];
+    const next = READ_LABELS[label + 1];
     const m = next === undefined ? null : new RegExp(`(?:^|\\s)\\(?${next}${LABEL_END}\\s*`).exec(rest);
     if (!m) {
       out.push({ label, text: rest.trim() });
@@ -63,7 +99,11 @@ function splitAnswers(line: string, first: number): { label: number; text: strin
 /** Checks one text (question or answer); returns an error without the line number, or null. */
 function checkText(text: string, max: number, strictMarks: boolean): string | null {
   for (const char of text) {
-    if (/[\p{C}]/u.test(char) && char !== '\n') return `התו ${describeChar(char)} לא מתאים לטקסט`;
+    if (/[\p{C}]/u.test(char)) return `התו ${describeChar(char)} לא מתאים לטקסט`;
+    // Only Hebrew letters: the Hebrew voice must never read a foreign word (that's "איך אומרים?").
+    if (/\p{L}/u.test(char) && !HEBREW_LETTER.test(char)) {
+      return `התו ${describeChar(char)} אינו אות עברית — בחידון רק עברית (מילים בשפה אחרת: "איך אומרים?")`;
+    }
   }
   for (const run of hebrewRuns(text)) {
     const split = splitTiles(run);
@@ -89,11 +129,12 @@ function checkItem(q: string, answers: readonly string[], correct: number[], whe
   const errors: string[] = [];
   const qError = checkText(q, MAX_QUESTION_CHARS, strictMarks);
   if (qError) errors.push(`${where}: ${qError === 'אין בו אותיות' ? 'בשאלה אין אותיות' : qError}`);
+  if (answers.length > MAX_ANSWERS) errors.push(`${where}: ${answers.length} תשובות, אפשר עד ${MAX_ANSWERS}`);
   if (answers.length < MIN_ANSWERS) {
     errors.push(`${where}: ${answers.length === 0 ? 'אין תשובות' : 'רק תשובה אחת'} — כתבו ${MIN_ANSWERS}–${MAX_ANSWERS} תשובות בשורה שמתחילה ב-א.`);
   }
   answers.forEach((a, i) => {
-    const label = LABELS[i] ?? String(i + 1);
+    const label = READ_LABELS[i] ?? String(i + 1);
     if (a === '') errors.push(`${where}: תשובה ${label} ריקה`);
     else {
       const e = checkText(a, MAX_ANSWER_CHARS, strictMarks);
@@ -105,7 +146,7 @@ function checkItem(q: string, answers: readonly string[], correct: number[], whe
     if (a !== '' && seen.has(a)) errors.push(`${where}: התשובה "${a}" מופיעה פעמיים`);
     seen.add(a);
   }
-  if (answers.length >= MIN_ANSWERS) {
+  if (answers.length >= MIN_ANSWERS && answers.length <= MAX_ANSWERS) {
     if (correct.length === 0) errors.push(`${where}: לא סומנה תשובה נכונה — הוסיפו ${CORRECT_MARK} בסוף התשובה הנכונה`);
     if (correct.length > 1) errors.push(`${where}: סומנו ${correct.length} תשובות נכונות — אפשר רק אחת`);
   }
@@ -149,9 +190,9 @@ function takeMark(text: string): { text: string; marked: boolean } {
  * with a label: all on one line ("א. … ב. … ג. … ד. …") or one per line. The correct answer ends with *.
  */
 export function parseQuiz(text: string, { strictMarks = true } = {}): ParseResult<QuizData> {
-  const lines = normalizeText(text)
+  const lines = cleanText(text)
     .split('\n')
-    .map((l) => l.trim())
+    .map((l) => quizText(l).trim())
     .filter((l) => l.length > 0);
 
   const extraErrors: string[] = [];
@@ -159,18 +200,19 @@ export function parseQuiz(text: string, { strictMarks = true } = {}): ParseResul
   let current: (typeof entries)[number] | null = null;
   lines.forEach((line, i) => {
     const label = LINE_LABEL.exec(line);
+    const first = label ? READ_LABELS.indexOf(label[1]) : -1;
     if (!label) {
       current = { q: line.replace(NUMBERING, '').trim(), answers: [], correct: [], where: `שאלה ${entries.length + 1}` };
       entries.push(current);
       return;
     }
-    if (!current) {
+    // A new "א." after answers: the question before it is missing.
+    if (!current || (first === 0 && current.answers.length > 0)) {
       extraErrors.push(`שורה ${i + 1}: תשובות בלי שאלה — כתבו את השאלה בשורה שלפניהן`);
       return;
     }
-    const first = LABELS.indexOf(label[1] as (typeof LABELS)[number]);
     if (first !== current.answers.length) {
-      const expected = LABELS[current.answers.length];
+      const expected = READ_LABELS[current.answers.length];
       extraErrors.push(
         expected === undefined
           ? `${current.where}: יותר מ-${MAX_ANSWERS} תשובות`
@@ -202,7 +244,7 @@ export function deserializeQuiz(raw: unknown, version: number): QuizData | null 
   if (version !== 1) return null;
   if (typeof raw !== 'object' || raw === null) return null;
   const items = (raw as { items?: unknown }).items;
-  if (!Array.isArray(items)) return null;
+  if (!Array.isArray(items) || items.length > STORED_MAX_QUESTIONS) return null;
   const valid = items.every((it) => {
     if (typeof it !== 'object' || it === null) return false;
     const { q, a, c } = it as Partial<QuizItem>;
@@ -219,8 +261,8 @@ export function deserializeQuiz(raw: unknown, version: number): QuizData | null 
   });
   if (!valid) return null;
   const entries = (items as QuizItem[]).map((it, i) => ({
-    q: normalizeText(it.q).trim(),
-    answers: it.a.map((a) => normalizeText(a).trim()),
+    q: quizText(it.q).trim(),
+    answers: it.a.map((a) => quizText(a).trim()),
     correct: [it.c],
     where: `שאלה ${i + 1}`,
   }));
