@@ -12,6 +12,7 @@ import { h, icon } from './dom';
 import { ICONS } from './icons';
 import { announce, confirmDialog, toast } from './dialog';
 import { nakdanSection } from './nakdan';
+import { wordCountLabel } from '../plugins/shared/letter-game/text';
 
 interface Section {
   el: HTMLElement;
@@ -133,7 +134,8 @@ function pluginSection(app: App, plugin: AnyPlugin): Section {
   function renderHeadSummary() {
     const data = savedText ? app.getAssignment(plugin) : null;
     const n = data === null ? 0 : plugin.speakItems(data).length;
-    const saved = n === 0 ? '· אין תוכן' : n === 1 ? '· מילה אחת שמורה' : `· ${n} מילים שמורות`;
+    const count = (plugin.countLabel ?? wordCountLabel)(n);
+    const saved = n === 0 ? '· אין תוכן' : `· ${count} ${n === 1 ? 'שמורה' : 'שמורות'}`;
     headSummary.textContent = expanded ? '' : isDirty() ? `${saved} · יש שינויים שלא נשמרו` : saved;
   }
 
@@ -310,7 +312,7 @@ function settingsSection(app: App): HTMLElement {
     { class: 'panel', 'data-section': 'settings' },
     h('h2', { class: 'panel-title' }, 'הגדרות'),
     h('p', { class: 'setting-label', id: legendId }, 'כמה זמן מוצג הזוג (הנכון מול השגוי) אחרי מילה (שניות)'),
-    h('p', { class: 'muted', id: hintId }, 'ב"אותיות מבלבלות" וב"בחרו את המילה", רק כשהילד טעה. בשאר המקרים "כל הכבוד" מוצג כרגיל.'),
+    h('p', { class: 'muted', id: hintId }, 'ב"אותיות מבלבלות", ב"בחרו את המילה" וב"חידון", רק כשהילד טעה. בשאר המקרים "כל הכבוד" מוצג כרגיל.'),
     options,
     h('p', { class: 'muted' }, 'ההגדרה נשמרת במכשיר הזה בלבד ולא נשלחת בקישור.'),
   );

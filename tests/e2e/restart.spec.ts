@@ -28,7 +28,10 @@ const currentWord = async (page: Page, id: string) => {
   const { item } = await savedRound(page, id);
   if (typeof item === 'string') return item;
   // A flashcard ([Hebrew, foreign, reading?]): its Hebrew side is spoken first.
-  return Array.isArray(item) ? (item[0] as string) : (item as { word: string }).word;
+  if (Array.isArray(item)) return item[0] as string;
+  // A quiz question: the question is spoken.
+  const it = item as { word?: string; q?: string };
+  return (it.word ?? it.q)!;
 };
 
 async function placeLetters(page: Page, id: string) {
@@ -52,6 +55,16 @@ const solveAndSkip = (solve: (page: Page, id: string) => Promise<void>) => async
   await page.locator('.celebration').click();
 };
 
+/** Taps the quiz's correct answer and skips the celebration. */
+async function answerQuiz(page: Page, id: string) {
+  const { item } = await savedRound(page, id);
+  const { a, c } = item as { a: string[]; c: number };
+  const texts = await page.locator('.choices .choice .choice-text').allTextContents();
+  await page.locator('.choices .choice').nth(texts.indexOf(a[c])).click();
+  await expect(page.locator('.celebrate-points')).toHaveText('+10');
+  await page.locator('.quiz-celebration').click();
+}
+
 /** Turns the current flashcard over and answers "ידעתי". */
 async function knowCard(page: Page) {
   await page.locator('.flash-card').click();
@@ -64,6 +77,13 @@ const GAMES = [
   { id: 'confusing-letters', text: 'סַבָּא צ\nכַּעַס ק\nעָצוּב א', finish: solveAndSkip(placeLetters), points: 10 },
   { id: 'choose-word', text: 'כעס קעס\nצער סער\nפגע פגא', finish: solveAndSkip(tapRightWord), points: 10 },
   { id: 'flashcards', text: 'דוד | خال\nילד | child\nאבא | أب', finish: knowCard, points: 5 },
+  {
+    id: 'quiz',
+    text: 'מהי האגורה?\nא. השוק* ב. המבצר\nמהי פוליס?\nא. נמל ב. עיר-מדינה*\nמי שלט?\nא. העם* ב. המלך',
+    finish: answerQuiz,
+    points: 10,
+    unit: 'שאלה',
+  },
 ];
 
 const card = (page: Page, id: string) => page.locator(`.card[data-plugin="${id}"]`);
@@ -97,7 +117,7 @@ for (const game of GAMES) {
 
       await card(page, game.id).click();
       await expect(page.locator('.start-btn')).toContainText('ממשיכים');
-      await expect(page.locator('.stage.center')).toContainText('מילה 2 מתוך 3');
+      await expect(page.locator('.stage.center')).toContainText(`${'unit' in game ? game.unit : 'מילה'} 2 מתוך 3`);
       const restart = restartButton(page);
       await expect(restart).toBeVisible();
       // Smaller than the round Start button, and well below it (the "מילה N מתוך M" line sits between them).

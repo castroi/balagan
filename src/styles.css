@@ -1744,3 +1744,116 @@ body:has(.screen.edit) {
   flex-direction: column;
   gap: 2px;
 }
+
+/* ---------- Quiz (חידון): a question and 2–4 answers, fitting 360×640 ---------- */
+.game .stage.quiz-stage {
+  flex: none;
+  padding-top: 4px;
+  gap: 4px;
+}
+
+.quiz-question {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.game.quiz .speaker-btn {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.game.quiz .speaker-btn:disabled {
+  opacity: 0.6;
+}
+
+.game.quiz .speaker-icon {
+  width: 34px;
+  height: 34px;
+}
+
+.quiz-question-text {
+  flex: 1;
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* The message line and the celebration share one slot, so the answers don't move. */
+.game.quiz .message,
+.quiz-celebration {
+  min-height: 44px;
+}
+
+.quiz-celebration {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+}
+
+.quiz-celebration .star {
+  width: 30px;
+  height: 30px;
+}
+
+.quiz-celebration .celebrate-points {
+  font-size: 34px;
+}
+
+.quiz-celebration .celebrate-text {
+  font-size: 24px;
+}
+
+.choices.quiz-answers {
+  padding: 8px;
+  gap: 8px;
+}
+
+.choices.quiz-answers .choice {
+  min-height: 56px;
+  padding: 4px 10px;
+  justify-content: flex-start;
+  gap: 10px;
+  font-family: var(--ui-font);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.answer-label {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+/* Editor preview: each question, then its answers. */
+.preview-question {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.preview-q {
+  font-weight: 700;
+}

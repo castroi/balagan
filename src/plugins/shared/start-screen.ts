@@ -13,12 +13,24 @@ export interface StartScreenOptions {
   total: number;
   onStart: () => void;
   onRestart: () => void;
+  /** How the items are counted: words by default ("מילה 3 מתוך 20", "20 מילים"). */
+  labels?: ItemLabels;
 }
+
+export interface ItemLabels {
+  count(n: number): string;
+  position(index: number, total: number): string;
+}
+
+export const WORD_LABELS: ItemLabels = {
+  count: wordCountLabel,
+  position: (index, total) => `מילה ${index} מתוך ${total}`,
+};
 
 /** True when the saved round can be continued — and so also restarted. */
 export const isResuming = (index: number): boolean => index > 0;
 
-export function startScreen({ index, total, onStart, onRestart }: StartScreenOptions): HTMLElement {
+export function startScreen({ index, total, onStart, onRestart, labels = WORD_LABELS }: StartScreenOptions): HTMLElement {
   const resuming = isResuming(index);
   return h(
     'div',
@@ -29,7 +41,7 @@ export function startScreen({ index, total, onStart, onRestart }: StartScreenOpt
       icon(ICONS.play, 'icon start-icon'),
       h('span', {}, resuming ? 'ממשיכים' : 'התחלה'),
     ),
-    h('p', { class: 'muted big' }, resuming ? `מילה ${index + 1} מתוך ${total}` : wordCountLabel(total)),
+    h('p', { class: 'muted big' }, resuming ? labels.position(index + 1, total) : labels.count(total)),
     resuming
       ? h(
           'button',

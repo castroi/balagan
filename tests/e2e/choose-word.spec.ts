@@ -79,7 +79,7 @@ test.describe('editor', () => {
   });
 
   test('the settings time covers this activity too', async ({ page }) => {
-    await expect(page.locator('[data-section="settings"]')).toContainText('וב"בחרו את המילה"');
+    await expect(page.locator('[data-section="settings"]')).toContainText('ב"בחרו את המילה"');
   });
 });
 
