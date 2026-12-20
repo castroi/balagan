@@ -330,6 +330,7 @@ export function mountLetterGame(
   function trayEl(hl: Highlight) {
     const tray = h('div', { class: 'tray' });
     const attrs = langAttrs();
+    const foreign = lang() !== 'he';
     for (const tile of round.tray) {
       if (!tile) {
         tray.appendChild(h('span', { class: 'tile-ghost', 'aria-hidden': 'true' }));
@@ -344,10 +345,13 @@ export function mountLetterGame(
         {
           class: `tile${hl.returningTileId === tile.id ? ' returning' : ''}${hidden ? ' away' : ''}${dimmed ? ' dimmed' : ''}`,
           type: 'button',
-          'aria-label': `האות ${tile.text}`,
+          // A Hebrew letter is named by the label; a foreign one by its own text, so the screen
+          // reader says it in its language (an aria-label would read it with the Hebrew voice).
+          ...(foreign ? {} : { 'aria-label': `האות ${tile.text}` }),
           'data-tile': tile.id,
           ...(dimmed ? { 'aria-disabled': 'true' } : {}),
         },
+        foreign ? h('span', { class: 'visually-hidden' }, 'האות ') : null,
         h('span', { class: 'tile-text', ...attrs }, tile.text),
       );
       wireTile(btn, tile.id, tray);

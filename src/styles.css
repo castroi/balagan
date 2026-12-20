@@ -857,6 +857,15 @@ body:has(.screen.edit) {
   padding-bottom: 0.12em;
 }
 
+/* Arabic: harakat above and below the letter, and the letters sit low in their line box —
+   a slightly smaller letter with room above, so marks stay inside the tile. */
+.tile-text:lang(ar) {
+  padding-bottom: 0;
+  font-size: 0.85em;
+  line-height: 1.7;
+  transform: translateY(-0.06em);
+}
+
 .check-badge {
   --badge: min(20px, calc(var(--slot) * 0.38));
   position: absolute;

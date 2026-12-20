@@ -11,6 +11,9 @@ test('an Arabic word: Arabic voice and font, letters placed right to left', asyn
   await expect.poll(() => spoken(page)).toEqual(['دورة']);
   expect(await spokenLangs(page)).toEqual(['ar']);
   await expect(page.locator('.tray .tile .tile-text').first()).toHaveAttribute('lang', 'ar');
+  // Named by its own text in Arabic, not by a Hebrew aria-label.
+  await expect(page.locator('.tray .tile').first()).not.toHaveAttribute('aria-label');
+  await expect(page.getByRole('button', { name: 'האות ة' })).toHaveCount(1);
   await expect(page.locator('.slots')).toHaveAttribute('dir', 'rtl');
   for (const letter of ['د', 'و', 'ر', 'ة']) await tapTile(page, letter);
   await expect(page.locator('.celebrate-points')).toHaveText('+10');
