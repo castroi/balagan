@@ -30,8 +30,9 @@ const currentWord = async (page: Page, id: string) => {
   // A flashcard ([Hebrew, foreign, reading?]): its Hebrew side is spoken first.
   if (Array.isArray(item)) return item[0] as string;
   // A quiz question: the question is spoken.
-  const it = item as { word?: string; q?: string };
-  return (it.word ?? it.q)!;
+  // A letter line ({ l, w, s? }): the right letter is the option to tap.
+  const it = item as { word?: string; q?: string; l?: string };
+  return (it.word ?? it.q ?? it.l)!;
 };
 
 async function placeLetters(page: Page, id: string) {
@@ -84,6 +85,7 @@ const GAMES = [
     points: 10,
     unit: 'שאלה',
   },
+  { id: 'letters', text: 'ب ت\nد ذ (دال)\nb d', finish: solveAndSkip(tapRightWord), points: 10, unit: 'אות' },
 ];
 
 const card = (page: Page, id: string) => page.locator(`.card[data-plugin="${id}"]`);

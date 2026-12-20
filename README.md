@@ -9,6 +9,7 @@ Assignment types:
 - **Choose Word** (בחרו את המילה): the word is spoken and the kid taps the correct spelling among 2–4 words. The parent writes the correct word first, then 1–3 wrong spellings, e.g. `כַּעַס קַעַס כַּאַס קַאַס`.
 - **How do you say?** (איך אומרים?): flashcards for words in another language. The card shows a Hebrew word; a tap turns it over to the word in Arabic or English, spoken by that language's device voice. Then the kid answers "ידעתי" or "עוד לא"; "עוד לא" cards come back at the end. A switch on the start screen turns the cards around: the foreign word first, and the kid says what it means in Hebrew. Each line: Hebrew `|` the word in its own letters `|` how to read it in Hebrew letters (optional), e.g. `דוד | خَال | חַ׳אל` or `ילד | child`.
 - **Quiz** (חידון): up to 30 multiple-choice questions, each with 2–4 answers and one correct. Questions come in random order, and so do the answers of each question. The parent pastes the questions as they appear on a worksheet — a question on its own line, then its answers (`א. … ב. … ג. … ד. …`, on one line or one per line) — and marks the correct answer with `*` at its end, e.g. `א. דמוקרטיה* ב. מונרכיה ג. תיאוקרטיה ד. קומוניזם`.
+- **Which letter?** (איזו אות?): a letter is spoken and the kid taps it among 2–4 big letters — in Hebrew, Arabic or English (the letters decide the voice). The parent writes the right letter first, then 1–3 wrong ones, and optionally what the voice says in parentheses (the letter's name), e.g. `ذ د ز ر (ذال)`, `b d p q` or `בּ כּ פּ (בֵּית)`.
 
 The home screen shows only the activities that have content this week; new activities appear on the edit screen.
 
@@ -60,6 +61,7 @@ src/
     choose-word/           parse + validation, round logic, game screen, editor preview, plugin object
     flashcards/            "איך אומרים?": parse + validation, round logic (with repeats), card screen, preview, plugin object
     quiz/                  "חידון": parse + validation, game screen (Choose Word's round logic), preview, plugin object
+    letters/               "איזו אות?": parse + validation, preview, plugin object (Choose Word's game screen)
   ui/          home screen, edit screen, dialogs
 tests/unit/    unit tests (Vitest)
 tests/e2e/     browser smoke tests on phone-sized screens (Playwright)
@@ -87,9 +89,10 @@ Automated tests can't cover these:
 - [ ] Confusing Letters with 15 tiles on the smallest phone you have: all tiles fit without scrolling and are easy to tap.
 - [ ] Choose Word with 4 long words (8–10 letters with niqqud) on the smallest phone: one column, readable niqqud, no scrolling.
 - [ ] Quiz with a 100-character question and four 30-character answers on the smallest phone: no scrolling, answers easy to tap; the speaker reads the question and the answers with their letters in an acceptable way.
+- [ ] "איזו אות?" on iPhone and Android: the Arabic, English and Hebrew voices say each letter's name (in parentheses) in an acceptable way; check what the voice says for a bare letter with no name before relying on it. The Arabic letters show in the Arabic font, big and easy to tap.
 - [ ] Tap and drag both work; the page doesn't scroll while dragging.
 - [ ] Edit screen → הגדרות: the time the letter pair stays after a word feels right for the kid.
-- [ ] Share link with a full week of all five activities (20 words each, 4 options per Choose Word line, 30 three-part Arabic cards with harakat at the 20-character limit, 30 quiz questions with 4 answers), sent and opened from WhatsApp, loads all five.
+- [ ] Share link with a full week of all six activities (20 words each, 4 options per Choose Word line, 30 three-part Arabic cards with harakat at the 20-character limit, 30 quiz questions with 4 answers, 20 letter lines with 4 letters and a name), sent and opened from WhatsApp, loads all six.
 - [ ] Preview deploy: the function runs. In Vercel → the deployment → Functions, `api/shorten` is listed, and after one tap on "יצירת קישור קצר" its log shows no error (e.g. no `ERR_MODULE_NOT_FOUND`).
 - [ ] Edit screen → "יצירת קישור קצר" on the live site (iPhone and Android): the short link and its expiry date appear, "שיתוף הקישור הקצר" opens the share sheet, and the link opened from WhatsApp loads the content. If it says it couldn't make the link, check the function's log in Vercel (Project → Logs, `/api/shorten`).
 - [ ] Edit screen → "הוספת ניקוד" on the live site (iPhone and Android): type 5–10 plain words, tap "ניקוד", the sheet shows the options with readable niqqud, a choice can be changed, "העתקה" copies them and they paste into an activity. If it fails, check whether Dicta changed its address (`NAKDAN_URL` in `src/platform/nakdan.ts`).
