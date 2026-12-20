@@ -35,6 +35,12 @@ const currentWord = async (page: Page, id: string) => {
   return (it.word ?? it.q ?? it.l)!;
 };
 
+/** What the voice says for the current item: a letter line's name (`s`) when it has one. */
+const spokenWord = async (page: Page, id: string) => {
+  const { item } = await savedRound(page, id);
+  return (item as { s?: string } | null)?.s ?? currentWord(page, id);
+};
+
 async function placeLetters(page: Page, id: string) {
   const split = splitTiles(await currentWord(page, id));
   if (!split.ok) throw new Error('stored word is invalid');
@@ -148,7 +154,7 @@ for (const game of GAMES) {
       expect(saved.points).toBe(game.points);
       expect(saved.progress).toMatchObject({ index: 0, roundPoints: 0, done: false });
       expect([...saved.progress.order].sort()).toEqual([0, 1, 2]);
-      await expect.poll(async () => (await spoken(page)).at(-1)).toBe(await currentWord(page, game.id));
+      await expect.poll(async () => (await spoken(page)).at(-1)).toBe(await spokenWord(page, game.id));
 
       // Leaving now resumes the new round (word 1), so no restart button yet.
       await page.getByRole('button', { name: 'חזרה לבית' }).click();
