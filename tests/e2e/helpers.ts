@@ -76,7 +76,8 @@ export async function currentTiles(page: Page): Promise<string[]> {
 
 export async function tapTile(page: Page, text: string) {
   const tiles = page.locator('.tray .tile');
-  const texts = await tiles.allTextContents();
+  // The letter itself (a foreign tile also holds a hidden "האות " for screen readers).
+  const texts = await page.locator('.tray .tile .tile-text').allTextContents();
   const i = texts.indexOf(text);
   expect(i, `tile ${text} in tray`).toBeGreaterThanOrEqual(0);
   await tiles.nth(i).click();

@@ -3,7 +3,8 @@
  * Used by "מילים מבולגנות" (no extra letters) and "אותיות מבלבלות" (with
  * extra, confusing letters mixed into the tray).
  */
-import { baseLetter, splitTiles } from '../../../core/unicode';
+import { baseLetter } from '../../../core/unicode';
+import { splitWord } from './word';
 import { scrambleOrder, shuffle } from '../../../core/shuffle';
 import type { Rng } from '../../../core/rng';
 
@@ -22,7 +23,7 @@ export interface Confusion {
 
 export interface WordRound {
   word: string;
-  /** Correct tile text for each slot, in reading order (first = rightmost). */
+  /** Correct tile text for each slot, in reading order (first = rightmost; leftmost in English). */
   expected: string[];
   /** Tiles in the tray, in display order. null = already placed (keeps positions stable). */
   tray: (Tile | null)[];
@@ -74,7 +75,7 @@ function rightLetterFor(round: WordRound, wrong: string, slot: number): string {
  * extra letters mixed in at random positions.
  */
 export function createRound(word: string, extras: readonly string[], rng: Rng): WordRound {
-  const split = splitTiles(word);
+  const split = splitWord(word);
   // Words are validated when saved or imported, so this only guards against a bug.
   if (!split.ok) throw new Error(`Invalid word reached the game: ${word}`);
   const expected = split.tiles;

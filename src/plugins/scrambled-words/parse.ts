@@ -1,4 +1,5 @@
-import { normalizeText } from '../../core/unicode';
+import { cleanText } from '../../core/unicode';
+import { normalizeByScript } from '../../core/scripts';
 import type { ParseResult } from '../types';
 import { checkWord, MAX_TILES } from '../shared/letter-game/word';
 
@@ -11,7 +12,8 @@ export interface ScrambledWordsData {
 }
 
 /**
- * One word per line. Words are kept exactly as typed (after cleanup).
+ * One word per line, in Hebrew, Arabic or English (its letters decide). Words are kept exactly as
+ * typed (after cleanup by script: a geresh only in Hebrew, Arabic presentation forms as letters).
  * `strictMarks: false` skips the marks-per-letter check, so words saved or
  * shared before that rule existed keep working; the editor always checks.
  */
@@ -20,9 +22,9 @@ export function parseWords(text: string, { strictMarks = true } = {}): ParseResu
   const warnings: string[] = [];
   const words: string[] = [];
 
-  const lines = normalizeText(text)
+  const lines = cleanText(text)
     .split('\n')
-    .map((l) => l.trim())
+    .map(normalizeByScript)
     .filter((l) => l.length > 0);
 
   lines.forEach((word, i) => {
@@ -31,7 +33,7 @@ export function parseWords(text: string, { strictMarks = true } = {}): ParseResu
       errors.push(`שורה ${line}: יש לכתוב מילה אחת בלבד בכל שורה`);
       return;
     }
-    const checked = checkWord(word, strictMarks);
+    const checked = checkWord(word, strictMarks, { foreign: true });
     if ('error' in checked) {
       errors.push(`שורה ${line}: ${checked.error}`);
       return;

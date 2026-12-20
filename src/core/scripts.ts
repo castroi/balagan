@@ -4,6 +4,8 @@
  * a known limit: another Latin-script language (e.g. French) would need a
  * language tag in the data (and a `dataVersion` bump), not a new guess here.
  */
+import { cleanText, toGeresh } from './unicode';
+
 /** Languages the app can speak: Hebrew, plus the foreign languages of "איך אומרים?". */
 export type VoiceLang = 'he' | 'ar' | 'en';
 
@@ -69,4 +71,20 @@ export function allowedIn(lang: ForeignLang, char: string): boolean {
   if (PUNCT.test(char)) return true;
   if (lang === 'ar') return ARABIC_CHAR.test(char) || ARABIC_PUNCT.test(char);
   return LATIN_LETTER.test(char);
+}
+
+/** The language of a text by its letters: Hebrew, Arabic or English; 'mixed' for two scripts, null for no letters. */
+export function textLang(text: string): VoiceLang | 'mixed' | null {
+  const foreign = detectLang(text);
+  if (hasHebrewLetter(text)) return foreign === null ? 'he' : 'mixed';
+  return foreign;
+}
+
+/**
+ * Cleans pasted text (`cleanText`) by its script: in Hebrew every apostrophe becomes a geresh;
+ * elsewhere Arabic presentation forms become regular letters and curly apostrophes ASCII ones.
+ */
+export function normalizeByScript(text: string): string {
+  const clean = cleanText(text).trim();
+  return hasHebrewLetter(clean) ? toGeresh(clean) : normalizeLatinApostrophes(normalizeArabic(clean));
 }

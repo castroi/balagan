@@ -8,7 +8,9 @@ import { announce } from '../../../ui/dialog';
 import { defaultRng } from '../../../core/rng';
 import { pointsForMistakes } from '../../../core/scoring';
 import type { GameContext } from '../../types';
-import { startScreen } from '../start-screen';
+import { showVoiceNote, startScreen, voiceCheck } from '../start-screen';
+import { LANGUAGES, type VoiceLang } from '../../../core/scripts';
+import { wordLang } from './word';
 import { completeWord, isValidProgress, lastPlayed, newProgress, type RoundProgress } from './progress';
 import { createRound, nextSlot, placeTile, type WordRound } from './round';
 
@@ -78,6 +80,12 @@ export function mountLetterGame(
     return createRound(item.word, item.extras, defaultRng);
   };
   let round: WordRound = roundFor(progress);
+  /** The current word's language: its voice, and its letters' font and direction (English slots run left to right). */
+  const lang = (): VoiceLang => wordLang(round.word);
+  const langAttrs = () => {
+    const l = lang();
+    return l === 'he' ? {} : { lang: l, dir: LANGUAGES[l].dir };
+  };
   /** The popup after this word shows a letter pair (Confusing Letters, after a confusing letter was tried). */
   const showsPair = () => Boolean(options.showConfusions) && round.confusions.length > 0;
   let phase: Phase = 'intro';
@@ -85,9 +93,13 @@ export function mountLetterGame(
   const root = h('div', { class: `screen game${options.compact ? ' compact' : ''}` });
   container.appendChild(root);
 
+  const voices = voiceCheck(items.map((it) => wordLang(it.word)), ctx.speaker, () => !destroyed, () => {
+    if (phase === 'intro') showVoiceNote(root, voices.note());
+  });
+
   // ---------- actions ----------
 
-  const speakCurrent = () => void ctx.speaker.speak(round.word);
+  const speakCurrent = () => void ctx.speaker.speak(round.word, lang());
 
   /** Keyboard and screen-reader users land on the speaker when a round starts. */
   const focusSpeaker = () => root.querySelector<HTMLElement>('.speaker-btn')?.focus({ preventScroll: true });
@@ -141,11 +153,12 @@ export function mountLetterGame(
     // Say the finished word again after a short pause — unless the kid skips
     // ahead or leaves first, so an old word never plays over the next one.
     const word = round.word;
+    const wordVoice = lang();
     const repeated = new Promise<void>((resolve) => {
       repeatTimer = window.setTimeout(() => {
         repeatTimer = null;
         if (destroyed || phase !== 'celebrate') return resolve();
-        void ctx.speaker.speak(word).then(resolve);
+        void ctx.speaker.speak(word, wordVoice).then(resolve);
       }, 500);
     });
     const skipped = new Promise<void>((resolve) => (skipCelebration = resolve));
@@ -292,20 +305,21 @@ export function mountLetterGame(
   }
 
   function slotsRow(hl: Highlight) {
-    const row = h('div', { class: 'slots', style: `--n: ${round.expected.length}` });
+    const attrs = langAttrs();
+    const row = h('div', { class: 'slots', style: `--n: ${round.expected.length}`, ...attrs });
     const next = nextSlot(round);
     round.slots.forEach((tile, i) => {
       if (tile) {
         row.appendChild(
           h(
             'div',
-            { class: `slot locked${hl.popSlot === i ? ' pop' : ''}` },
+            { class: `slot locked${hl.popSlot === i ? ' pop' : ''}`, ...attrs },
             h('span', { class: 'tile-text' }, tile.text),
             h('span', { class: 'check-badge' }, icon(ICONS.check)),
           ),
         );
       } else if (hl.wrongSlot === i) {
-        row.appendChild(h('div', { class: 'slot wrong' }, h('span', { class: 'tile-text' }, hl.wrongText ?? '')));
+        row.appendChild(h('div', { class: 'slot wrong', ...attrs }, h('span', { class: 'tile-text' }, hl.wrongText ?? '')));
       } else {
         row.appendChild(h('div', { class: `slot empty${i === next && phase === 'play' ? ' next' : ''}` }));
       }
@@ -315,6 +329,8 @@ export function mountLetterGame(
 
   function trayEl(hl: Highlight) {
     const tray = h('div', { class: 'tray' });
+    const attrs = langAttrs();
+    const foreign = lang() !== 'he';
     for (const tile of round.tray) {
       if (!tile) {
         tray.appendChild(h('span', { class: 'tile-ghost', 'aria-hidden': 'true' }));
@@ -329,11 +345,14 @@ export function mountLetterGame(
         {
           class: `tile${hl.returningTileId === tile.id ? ' returning' : ''}${hidden ? ' away' : ''}${dimmed ? ' dimmed' : ''}`,
           type: 'button',
-          'aria-label': `האות ${tile.text}`,
+          // A Hebrew letter is named by the label; a foreign one by its own text, so the screen
+          // reader says it in its language (an aria-label would read it with the Hebrew voice).
+          ...(foreign ? {} : { 'aria-label': `האות ${tile.text}` }),
           'data-tile': tile.id,
           ...(dimmed ? { 'aria-disabled': 'true' } : {}),
         },
-        h('span', { class: 'tile-text' }, tile.text),
+        foreign ? h('span', { class: 'visually-hidden' }, 'האות ') : null,
+        h('span', { class: 'tile-text', ...attrs }, tile.text),
       );
       wireTile(btn, tile.id, tray);
       tray.appendChild(btn);
@@ -342,7 +361,10 @@ export function mountLetterGame(
   }
 
   function introView() {
-    return startScreen({ index: progress.index, total: items.length, onStart: start, onRestart: restart });
+    const screen = startScreen({ index: progress.index, total: items.length, onStart: start, onRestart: restart });
+    const note = voices.note();
+    if (note) screen.appendChild(note);
+    return screen;
   }
 
   function endView() {

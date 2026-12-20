@@ -113,6 +113,10 @@ Each rule has a one-line **why**. Don't change a rule without understanding its 
 | No hint, no skip button, no timer, no extra letters (extra letters are the Confusing Letters activity) | Kept simple; a kid can't get stuck with per-letter feedback |
 | After a correct word: say it again, then the next word after 1.6 s (or when the repeat ends; tap skips the wait); skipping or leaving cancels the repeat. The הגדרות time never applies here | Reinforces the spelling; an old word must never play over the next one |
 | Answer slots in one row (shrink to fit); letter tray wraps at 5 per row | Slots aren't tapped; tray tiles must stay big |
+| Words in Hebrew, Arabic or English, one list may mix them; the word's letters decide its voice, font and direction (`wordLang`, `splitWord` in `letter-game/word.ts`); a word in two scripts is an error. English: one tile per Latin letter, case as typed, slots left to right; no apostrophe ("don't" is an error) | Arabic now, English later, with no setting; an English word is read left to right |
+| Arabic: a tile = one letter + up to 3 harakat; only words where every letter but the last is one that never joins the next (ا أ إ آ ٱ د ذ ر ز و ؤ ء ة — `NON_JOINING`), so each letter shows its separate shape on the tile exactly as in the word; other words are an error that names the joining letter | A joining letter looks different on its own tile than inside the word; showing connected shapes would need contextual forms in the slots (possible later) |
+| Lists with an Arabic or English word need app 1.14.0 or later: older versions show the whole list as empty (no `dataVersion` bump — the shape is the same, and a bump would hide it from them too) | Same as the flashcards' 21–30 cards |
+| No voice for a language on this device: "אין קול ב<שפה> במכשיר הזה" on the start screen (`voiceCheck` in `start-screen.ts`, shared with "איזו אות?"); the word stays silent | A wrong voice teaches a wrong sound |
 
 ## Confusing Letters (אותיות מבלבלות) — decisions
 
@@ -120,6 +124,7 @@ Same game and rules as Scrambled Words (shared engine), except:
 
 | Rule | Why |
 |---|---|
+| Hebrew words only (`checkWord` without `foreign`) | The confusing letters and the sound groups are Hebrew |
 | Separate list in its own edit section; each line = the word, then its confusing letters, separated by spaces, commas, periods, `\|`, `;`, `/`, `-` or the maqaf | The parent chooses the confusions per word; any separator a parent might type works |
 | Confusing letters shown exactly as typed (niqqud only if typed) | The parent controls the content |
 | No limit on confusing letters per word; word + confusing letters ≤ 15 tiles per line, else an error and no saving | The owner's choice; 15 = 3 rows of 5 big tiles on a 360px phone |

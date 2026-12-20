@@ -40,7 +40,7 @@ describe('parseWords', () => {
   });
 
   it('rejects non-Hebrew characters', () => {
-    expect(parseWords('abc').data).toBeNull();
+    expect(parseWords('a1b').data).toBeNull();
     expect(parseWords('שָׁלוֹם!').data).toBeNull();
   });
 
@@ -80,7 +80,7 @@ describe('deserializeWords', () => {
     expect(deserializeWords({ words: ['כַּעַס'] }, 2)).toBeNull();
     expect(deserializeWords({ words: 'כַּעַס' }, 1)).toBeNull();
     expect(deserializeWords(null, 1)).toBeNull();
-    expect(deserializeWords({ words: ['abc'] }, 1)).toBeNull();
+    expect(deserializeWords({ words: ['a1b'] }, 1)).toBeNull();
   });
 });
 

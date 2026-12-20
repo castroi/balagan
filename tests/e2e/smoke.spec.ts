@@ -76,7 +76,7 @@ test('share link loads the words on another device', async ({ page, baseURL }) =
 test('editor blocks invalid content', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'עריכת משימות' }).click();
-  await page.locator('#input-scrambled-words').fill('שָׁלוֹם\nabc');
+  await page.locator('#input-scrambled-words').fill('שָׁלוֹם\nשָׁלוֹם1');
   await expect(page.locator('.msg.error')).toContainText('אינו אות עברית');
   await expect(page.locator('section[data-plugin="scrambled-words"]').getByRole('button', { name: 'שמירה' })).toBeDisabled();
 });

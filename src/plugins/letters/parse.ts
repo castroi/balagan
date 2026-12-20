@@ -1,13 +1,5 @@
-import { cleanText, describeChar, GERESH, hasValidMarks, hebrewRuns, isMark, splitTiles, toGeresh } from '../../core/unicode';
-import {
-  allowedIn,
-  detectLang,
-  hasHebrewLetter,
-  LANGUAGES,
-  normalizeArabic,
-  normalizeLatinApostrophes,
-  type VoiceLang,
-} from '../../core/scripts';
+import { cleanText, describeChar, GERESH, hasValidMarks, hebrewRuns, isMark, splitTiles } from '../../core/unicode';
+import { allowedIn, LANGUAGES, normalizeByScript, textLang, type VoiceLang } from '../../core/scripts';
 import type { ParseResult } from '../types';
 
 /** Lines in the editor: the same cap as the other spelling lists. */
@@ -60,11 +52,7 @@ const hasMarks = (text: string) => /\p{M}/u.test(text);
 const visibleLength = (text: string) => [...text.replace(/\p{M}/gu, '')].length;
 
 /** The language of a line's letters: Hebrew, Arabic or English, from their script. */
-export function letterLang(text: string): VoiceLang | 'mixed' | null {
-  const foreign = detectLang(text);
-  if (hasHebrewLetter(text)) return foreign === null ? 'he' : 'mixed';
-  return foreign;
-}
+export const letterLang = textLang;
 
 const langName = (lang: VoiceLang) => (lang === 'he' ? 'עברית' : LANGUAGES[lang].name);
 
@@ -113,11 +101,7 @@ function checkSay(say: string, lang: VoiceLang, strictMarks: boolean): string | 
   return null;
 }
 
-/** Same characters for the same text from any app; a geresh only in Hebrew, "'" stays ASCII elsewhere. */
-function normalizePart(text: string): string {
-  const clean = cleanText(text).trim();
-  return hasHebrewLetter(clean) ? toGeresh(clean) : normalizeLatinApostrophes(normalizeArabic(clean));
-}
+const normalizePart = normalizeByScript;
 
 interface Entry {
   letter: string | undefined;
