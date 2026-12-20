@@ -111,6 +111,9 @@ describe('letters editor', () => {
     expect(parseLetters('ב כ (ב1)').errors).toEqual(['שורה 1: בסוגריים: התו "1" לא שייך לעברית']);
     expect(parseLetters(`b d (${'x'.repeat(MAX_SAY_CHARS + 1)})`).errors[0]).toMatch(/ארוך מ-20 תווים/);
     expect(parseLetters(`b d (${'x'.repeat(MAX_SAY_CHARS)})`).errors).toEqual([]);
+    expect(parseLetters(`ب ت (${'ب\u064E\u064B\u064F\u064C\u0650\u064D\u0651\u0652\u0653\u0654\u0655\u0656'.repeat(20)})`).errors).toEqual([
+      'שורה 1: בסוגריים יש יותר מדי סימני ניקוד',
+    ]);
   });
 
   it('reads a long line of spaces quickly (no regex backtracking)', () => {

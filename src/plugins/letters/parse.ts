@@ -108,6 +108,8 @@ function checkSay(say: string, lang: VoiceLang, strictMarks: boolean): string | 
     }
   }
   if (visibleLength(say) > MAX_SAY_CHARS) return `"${say}" ארוך מ-${MAX_SAY_CHARS} תווים`;
+  // Marks don't count toward the length; a pile of them must not pass here and fail on load.
+  if (say.length > STORED_MAX_CHARS) return 'בסוגריים יש יותר מדי סימני ניקוד';
   return null;
 }
 
