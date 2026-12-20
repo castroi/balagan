@@ -39,8 +39,15 @@ export interface LettersData {
 
 // The same separators as Choose Word: spaces, commas, periods, |, ;, /, -, the maqaf and the Arabic comma.
 const SEPARATORS = /[\s,.|;/\-\u05BE\u060C]+/;
-/** The spoken text in parentheses at the end of the line: "ذ د ز (ذال)". */
-const SAY = /^(.*?)\s*\(([^()]*)\)\s*$/;
+/** The spoken text in parentheses at the end of the line ("ذ د ز (ذال)"): [letters, spoken text], or null. */
+function splitSay(line: string): [string, string] | null {
+  // No regex with backtracking: the editor parses on every keystroke.
+  const open = line.lastIndexOf('(');
+  if (open < 0 || !line.endsWith(')') || line.indexOf(')') !== line.length - 1) return null;
+  return [line.slice(0, open), line.slice(open + 1, -1)];
+}
+/** Characters in a stored letter or spoken text: far more than any valid one, so the rest is never checked. */
+const STORED_MAX_CHARS = 64;
 // One Arabic letter (not the tatweel) and up to 3 harakat (U+064B–U+065F, superscript alef).
 const ARABIC_ONE = /^[ؠ-ؿف-يٮ-ۓەۮۯۺ-ۼۿݐ-ݿࢠ-ࣉ][\u064B-\u065F\u0670]{0,3}$/;
 const LATIN_ONE = /^[A-Za-zÀ-ÖØ-öø-ɏ]$/;
@@ -188,15 +195,15 @@ export function parseLetters(text: string, { strictMarks = true } = {}): ParseRe
     .map((l) => l.trim())
     .filter((l) => l.length > 0)
     .forEach((raw, i) => {
-      const m = SAY.exec(raw);
-      const letters = m ? m[1] : raw;
+      const m = splitSay(raw);
+      const letters = m ? m[0] : raw;
       if (/[()]/.test(letters)) {
         errors.push(`שורה ${i + 1}: סוגריים רק פעם אחת, בסוף השורה — למה שהקול יגיד`);
       }
       const [letter, ...wrong] = normalizePart(letters)
         .split(SEPARATORS)
         .filter((t) => t.length > 0);
-      entries.push({ letter, wrong, say: m ? normalizePart(m[2]) : undefined });
+      entries.push({ letter, wrong, say: m ? normalizePart(m[1]) : undefined });
     });
   const result = checkList(entries, strictMarks, MAX_LETTERS);
   if (errors.length === 0) return result;
@@ -220,11 +227,12 @@ export function deserializeLetters(raw: unknown, version: number): LettersData |
   if (version !== 1) return null;
   if (typeof raw !== 'object' || raw === null) return null;
   const items = (raw as { items?: unknown }).items;
-  if (!Array.isArray(items)) return null;
+  if (!Array.isArray(items) || items.length > STORED_MAX_LETTERS) return null;
+  const short = (x: unknown) => typeof x === 'string' && x.length <= STORED_MAX_CHARS;
   const valid = items.every((it) => {
     if (typeof it !== 'object' || it === null) return false;
     const { l, w, s } = it as Partial<LetterItem>;
-    return typeof l === 'string' && Array.isArray(w) && w.every((x) => typeof x === 'string') && (s === undefined || typeof s === 'string');
+    return short(l) && Array.isArray(w) && w.length <= MAX_WRONG * 2 /* room for a later raise */ && w.every(short) && (s === undefined || short(s));
   });
   if (!valid) return null;
   // Each stored field is checked as it is (not re-split), without editor-only rules.

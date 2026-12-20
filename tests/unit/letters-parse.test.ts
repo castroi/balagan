@@ -113,6 +113,12 @@ describe('letters editor', () => {
     expect(parseLetters(`b d (${'x'.repeat(MAX_SAY_CHARS)})`).errors).toEqual([]);
   });
 
+  it('reads a long line of spaces quickly (no regex backtracking)', () => {
+    const t = Date.now();
+    expect(parseLetters(`b${' '.repeat(50_000)}d (x`).errors.length).toBeGreaterThan(0);
+    expect(Date.now() - t).toBeLessThan(500);
+  });
+
   it('limits the list to 20 lines', () => {
     const line = 'b d';
     expect(parseLetters(Array(MAX_LETTERS).fill(line).join('\n')).errors).toEqual([]);
@@ -157,6 +163,13 @@ describe('letters stored and shared data', () => {
     for (const items of [[], [{ l: '', w: ['d'] }], [{ l: 'b', w: [''] }], [{ l: 'b', w: [] }], [{ l: 'ab', w: ['d'] }], [{ l: 'b', w: ['ب'] }], [{ l: 'b', w: ['d'], s: '' }], [{ l: 'b', w: ['d'], s: '<img>' }]]) {
       expect(deserializeLetters({ items }, 1)).toBeNull();
     }
+  });
+
+  it('rejects oversized lists and strings before checking them', () => {
+    const long = 'ב' + '\u05B8'.repeat(64);
+    expect(deserializeLetters({ items: [{ l: long, w: ['ג'] }] }, 1)).toBeNull();
+    expect(deserializeLetters({ items: [{ l: 'b', w: Array(7).fill('d') }] }, 1)).toBeNull();
+    expect(deserializeLetters({ items: [{ l: 'b', w: ['d'], s: 'x'.repeat(65) }] }, 1)).toBeNull();
   });
 
   it('does not apply editor-only rules, and loads lists up to the safety cap', () => {
