@@ -46,8 +46,11 @@ function splitSay(line: string): [string, string] | null {
   if (open < 0 || !line.endsWith(')') || line.indexOf(')') !== line.length - 1) return null;
   return [line.slice(0, open), line.slice(open + 1, -1)];
 }
-/** Characters in a stored letter or spoken text: far more than any valid one, so the rest is never checked. */
-const STORED_MAX_CHARS = 64;
+/**
+ * Code units in a stored letter or spoken text: above any text the editor accepts (20 letters,
+ * each with up to 4 marks and a geresh, is 120), so a longer one is rejected before it is checked.
+ */
+const STORED_MAX_CHARS = 256;
 // One Arabic letter (not the tatweel) and up to 3 harakat (U+064B–U+065F, superscript alef).
 const ARABIC_ONE = /^[ؠ-ؿف-يٮ-ۓەۮۯۺ-ۼۿݐ-ݿࢠ-ࣉ][\u064B-\u065F\u0670]{0,3}$/;
 const LATIN_ONE = /^[A-Za-zÀ-ÖØ-öø-ɏ]$/;

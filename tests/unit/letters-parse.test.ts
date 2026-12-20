@@ -166,10 +166,23 @@ describe('letters stored and shared data', () => {
   });
 
   it('rejects oversized lists and strings before checking them', () => {
-    const long = 'ב' + '\u05B8'.repeat(64);
+    const long = 'ב' + '\u05B8'.repeat(256);
     expect(deserializeLetters({ items: [{ l: long, w: ['ג'] }] }, 1)).toBeNull();
     expect(deserializeLetters({ items: [{ l: 'b', w: Array(7).fill('d') }] }, 1)).toBeNull();
-    expect(deserializeLetters({ items: [{ l: 'b', w: ['d'], s: 'x'.repeat(65) }] }, 1)).toBeNull();
+    expect(deserializeLetters({ items: [{ l: 'b', w: ['d'], s: 'x'.repeat(257) }] }, 1)).toBeNull();
+  });
+
+  it('loads every spoken text the editor accepts, even fully vowelled at the length limit', () => {
+    const hebrew = parseLetters(`ב כ (${'שָּׁ'.repeat(20)})`);
+    const arabic = parseLetters(`ب ت (${'بَّ'.repeat(20)})`);
+    for (const r of [hebrew, arabic]) {
+      expect(r.errors).toEqual([]);
+      expect(deserializeLetters(JSON.parse(JSON.stringify(r.data)), 1)).toEqual(r.data);
+    }
+    // The editor's worst case: 4 marks on each of 20 Hebrew letters.
+    const marks = '\u05B0\u05B4\u05BC\u05C1';
+    const heavy = { items: [{ l: 'ב', w: ['כ'], s: `ש${marks}`.repeat(20) }] };
+    expect(deserializeLetters(heavy, 1)).not.toBeNull();
   });
 
   it('does not apply editor-only rules, and loads lists up to the safety cap', () => {
