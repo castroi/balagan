@@ -106,7 +106,7 @@ test.describe('game', () => {
     });
     await saveLetters(page, 'ذ د (ذال)');
     await card(page).click();
-    await expect(page.locator('.choose-novoice')).toHaveText('אין קול בערבית במכשיר הזה');
+    await expect(page.locator('.voice-missing')).toHaveText('אין קול בערבית במכשיר הזה');
   });
 });
 

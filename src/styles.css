@@ -1869,10 +1869,12 @@ body:has(.screen.edit) {
 }
 
 /* English letters in the UI font; Arabic already gets its own font from :lang(ar). */
-.choice-text:lang(en) {
+.choice-text:lang(en),
+.tile-text:lang(en),
+.slot:lang(en) {
   font-family: var(--ui-font);
 }
 
-.choose-novoice {
+.voice-missing {
   text-align: center;
 }

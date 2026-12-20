@@ -17,7 +17,7 @@ const idOf = (round: WordRound, text: string) => round.tray.find((t) => t?.text 
 
 describe('word round', () => {
   it('refuses a word that was never validated', () => {
-    expect(() => createWordRound('abc', seededRng(1))).toThrow();
+    expect(() => createWordRound('a1b', seededRng(1))).toThrow();
   });
 
   it('starts scrambled with all slots empty', () => {

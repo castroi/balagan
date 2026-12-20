@@ -9,8 +9,8 @@ import { announce } from '../../ui/dialog';
 import { defaultRng } from '../../core/rng';
 import { pointsForMistakes } from '../../core/scoring';
 import type { GameContext } from '../types';
-import { startScreen, WORD_LABELS, type ItemLabels } from '../shared/start-screen';
-import { LANGUAGES, type ForeignLang, type VoiceLang } from '../../core/scripts';
+import { showVoiceNote, startScreen, voiceCheck, WORD_LABELS, type ItemLabels } from '../shared/start-screen';
+import { LANGUAGES, type VoiceLang } from '../../core/scripts';
 import { CELEBRATION_MS, MAX_DOTS } from '../shared/letter-game/view';
 import { completeWord, isValidProgress, lastPlayed, newProgress, type RoundProgress } from '../shared/letter-game/progress';
 import { choose, columnsFor, createChoiceRound, type ChoiceRound } from './round';
@@ -86,20 +86,9 @@ export function mountChooseGame(
   const root = h('div', { class: `screen game compact choose${className ? ` ${className}` : ''}` });
   container.appendChild(root);
 
-  /** Foreign languages this device surely can't speak: said once on the start screen. */
-  const silent = new Set<ForeignLang>();
-  const foreign = [...new Set(items.map((it) => it.lang ?? 'he'))].filter((l): l is ForeignLang => l !== 'he');
-  for (const lang of foreign) {
-    void ctx.speaker.canSpeak(lang).then((ok) => {
-      if (ok || destroyed) return;
-      silent.add(lang);
-      // The voice list can arrive late: only add the line, so the Start button (and its focus) stays.
-      if (phase !== 'intro') return;
-      const stage = root.querySelector('.stage.center');
-      stage?.querySelector('.choose-novoice')?.remove();
-      stage?.appendChild(voiceNote()!);
-    });
-  }
+  const voices = voiceCheck(items.map((it) => it.lang ?? 'he'), ctx.speaker, () => !destroyed, () => {
+    if (phase === 'intro') showVoiceNote(root, voices.note());
+  });
 
   /** The text of an option or of the contrast card, in its own language and direction. */
   const optionText = (text: string) => {
@@ -277,16 +266,9 @@ export function mountChooseGame(
 
   function introView() {
     const screen = startScreen({ index: progress.index, total: items.length, onStart: start, onRestart: restart, labels: texts });
-    const note = voiceNote();
+    const note = voices.note();
     if (note) screen.appendChild(note);
     return screen;
-  }
-
-  /** "אין קול בערבית במכשיר הזה" when the device can't speak a language of the list. */
-  function voiceNote() {
-    if (silent.size === 0) return null;
-    const names = foreign.filter((l) => silent.has(l)).map((l) => LANGUAGES[l].name);
-    return h('p', { class: 'muted choose-novoice' }, `אין קול ב${names.join(' וב')} במכשיר הזה`);
   }
 
   function endView() {

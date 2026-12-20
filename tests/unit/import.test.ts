@@ -38,7 +38,7 @@ describe('readImport', () => {
 
   it('counts a known activity with bad data as skipped when another activity is fine', () => {
     const lookup = (id: string) => (id === 'a' || id === 'b' ? getPlugin('scrambled-words') : undefined);
-    const result = readImport(code({ a: words(['כַּעַס']), b: words(['abc']) }), lookup);
+    const result = readImport(code({ a: words(['כַּעַס']), b: words(['a1b']) }), lookup);
     expect('entries' in result && result.entries).toHaveLength(1);
     expect('entries' in result && result.skipped).toBe(1);
   });

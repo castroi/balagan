@@ -6,6 +6,8 @@
 import { h, icon } from '../../ui/dom';
 import { ICONS } from '../../ui/icons';
 import { wordCountLabel } from './letter-game/text';
+import { LANGUAGES, type ForeignLang, type VoiceLang } from '../../core/scripts';
+import type { Speaker } from '../../platform/tts';
 
 export interface StartScreenOptions {
   /** Index of the next item in the saved round; above 0 means a round is in progress. */
@@ -51,4 +53,35 @@ export function startScreen({ index, total, onStart, onRestart, labels = WORD_LA
         )
       : null,
   );
+}
+
+/**
+ * Checks the device voices for a list's foreign languages. `note()` is "אין קול בערבית במכשיר הזה"
+ * for those it surely can't speak, or null; `onMissing` runs when one turns out missing (the voice
+ * list can arrive seconds later), unless `alive()` is false by then.
+ */
+export function voiceCheck(langs: readonly VoiceLang[], speaker: Speaker, alive: () => boolean, onMissing: () => void) {
+  const foreign = [...new Set(langs)].filter((l): l is ForeignLang => l !== 'he');
+  const silent = new Set<ForeignLang>();
+  for (const lang of foreign) {
+    void speaker.canSpeak(lang).then((ok) => {
+      if (ok || !alive()) return;
+      silent.add(lang);
+      onMissing();
+    });
+  }
+  return {
+    note(): HTMLElement | null {
+      if (silent.size === 0) return null;
+      const names = foreign.filter((l) => silent.has(l)).map((l) => LANGUAGES[l].name);
+      return h('p', { class: 'muted voice-missing' }, `אין קול ב${names.join(' וב')} במכשיר הזה`);
+    },
+  };
+}
+
+/** Puts the current voice note on a start screen already shown, replacing an old one; nothing else moves (focus stays). */
+export function showVoiceNote(root: HTMLElement, note: HTMLElement | null): void {
+  const stage = root.querySelector('.stage.center');
+  stage?.querySelector('.voice-missing')?.remove();
+  if (note) stage?.appendChild(note);
 }
