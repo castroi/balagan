@@ -1,6 +1,7 @@
 /**
  * The "בחרו את המילה" game screen: hear a word, tap the correctly spelled one
- * among 2–4 options.
+ * among 2–4 options. "איזו אות?" uses the same screen for letters, in any of
+ * the app's languages (`ChooseViewOptions`).
  */
 import { h, icon, delay, prefersReducedMotion } from '../../ui/dom';
 import { ICONS } from '../../ui/icons';
@@ -8,11 +9,40 @@ import { announce } from '../../ui/dialog';
 import { defaultRng } from '../../core/rng';
 import { pointsForMistakes } from '../../core/scoring';
 import type { GameContext } from '../types';
-import { startScreen } from '../shared/start-screen';
+import { startScreen, WORD_LABELS, type ItemLabels } from '../shared/start-screen';
+import { LANGUAGES, type ForeignLang, type VoiceLang } from '../../core/scripts';
 import { CELEBRATION_MS, MAX_DOTS } from '../shared/letter-game/view';
 import { completeWord, isValidProgress, lastPlayed, newProgress, type RoundProgress } from '../shared/letter-game/progress';
 import { choose, columnsFor, createChoiceRound, type ChoiceRound } from './round';
-import type { ChooseItem } from './parse';
+
+/** One item: the right option, the wrong ones, and what the voice says (the right option by default) in which language. */
+export interface ChoiceItem {
+  word: string;
+  wrong: readonly string[];
+  say?: string;
+  /** Hebrew by default. */
+  lang?: VoiceLang;
+}
+
+/** What the screen calls its items. */
+export interface ChooseTexts extends ItemLabels {
+  /** The speaker button's label. */
+  speaker: string;
+  /** The end screen's line. */
+  done(total: number): string;
+}
+
+export const WORD_TEXTS: ChooseTexts = {
+  ...WORD_LABELS,
+  speaker: 'לשמוע את המילה',
+  done: (n) => (n === 1 ? 'השלמת את המילה' : `השלמת את כל ${n} המילים`),
+};
+
+export interface ChooseViewOptions {
+  /** Extra class on the screen (its own sizes). */
+  className?: string;
+  texts?: ChooseTexts;
+}
 
 type Phase = 'intro' | 'play' | 'celebrate' | 'end';
 
@@ -24,9 +54,10 @@ interface Highlight {
 /** `keys` identify the content for saved progress (one per item); progress resets when they change. */
 export function mountChooseGame(
   container: HTMLElement,
-  items: readonly ChooseItem[],
+  items: readonly ChoiceItem[],
   keys: readonly string[],
   ctx: GameContext,
+  { className, texts = WORD_TEXTS }: ChooseViewOptions = {},
 ): () => void {
   let destroyed = false;
   let busy = false;
@@ -44,19 +75,43 @@ export function mountChooseGame(
     isValidProgress(saved, keys) && !saved.done ? saved : newProgress(keys, defaultRng);
   if (progress !== saved) ctx.commit(progress);
 
+  let item: ChoiceItem = items[progress.order[progress.index]];
   const roundFor = (p: RoundProgress): ChoiceRound => {
-    const item = items[p.order[p.index]];
+    item = items[p.order[p.index]];
     return createChoiceRound(item.word, item.wrong, defaultRng);
   };
   let round: ChoiceRound = roundFor(progress);
   let phase: Phase = 'intro';
 
-  const root = h('div', { class: 'screen game compact choose' });
+  const root = h('div', { class: `screen game compact choose${className ? ` ${className}` : ''}` });
   container.appendChild(root);
+
+  /** Foreign languages this device surely can't speak: said once on the start screen. */
+  const silent = new Set<ForeignLang>();
+  const foreign = [...new Set(items.map((it) => it.lang ?? 'he'))].filter((l): l is ForeignLang => l !== 'he');
+  for (const lang of foreign) {
+    void ctx.speaker.canSpeak(lang).then((ok) => {
+      if (ok || destroyed) return;
+      silent.add(lang);
+      // The voice list can arrive late: only add the line, so the Start button (and its focus) stays.
+      if (phase !== 'intro') return;
+      const stage = root.querySelector('.stage.center');
+      stage?.querySelector('.choose-novoice')?.remove();
+      stage?.appendChild(voiceNote()!);
+    });
+  }
+
+  /** The text of an option or of the contrast card, in its own language and direction. */
+  const optionText = (text: string) => {
+    const lang = item.lang ?? 'he';
+    const attrs = lang === 'he' ? {} : { lang, dir: LANGUAGES[lang].dir };
+    return h('span', { class: 'choice-text', ...attrs }, text);
+  };
 
   // ---------- actions ----------
 
-  const speakCurrent = () => void ctx.speaker.speak(round.word);
+  const speakItem = (it: ChoiceItem) => ctx.speaker.speak(it.say ?? it.word, it.lang ?? 'he');
+  const speakCurrent = () => void speakItem(item);
 
   /** Keyboard and screen-reader users land on the speaker when a round starts. */
   const focusSpeaker = () => root.querySelector<HTMLElement>('.speaker-btn')?.focus({ preventScroll: true });
@@ -104,12 +159,12 @@ export function mountChooseGame(
 
     // Say the word again after a short pause — unless the kid skips ahead or
     // leaves first, so an old word never plays over the next one.
-    const word = round.word;
+    const said = item;
     const repeated = new Promise<void>((resolve) => {
       repeatTimer = window.setTimeout(() => {
         repeatTimer = null;
         if (destroyed || phase !== 'celebrate') return resolve();
-        void ctx.speaker.speak(word).then(resolve);
+        void speakItem(said).then(resolve);
       }, 500);
     });
     const skipped = new Promise<void>((resolve) => (skipCelebration = resolve));
@@ -154,7 +209,7 @@ export function mountChooseGame(
   function progressIndicator() {
     // While celebrating, the finished word is still the one shown ("1 / 20", not "2 / 20").
     const current = phase === 'celebrate' ? progress.index : Math.min(progress.index + 1, items.length);
-    const label = `מילה ${current} מתוך ${items.length}`;
+    const label = texts.position(current, items.length);
     if (items.length > MAX_DOTS) {
       return h('div', { class: 'counter', role: 'img', 'aria-label': label, dir: 'ltr' }, `${current} / ${items.length}`);
     }
@@ -186,7 +241,7 @@ export function mountChooseGame(
       { class: 'speaker-wrap' },
       h(
         'button',
-        { class: 'speaker-btn', type: 'button', 'aria-label': 'לשמוע את המילה', onclick: speakCurrent },
+        { class: 'speaker-btn', type: 'button', 'aria-label': texts.speaker, onclick: speakCurrent },
         icon(ICONS.speaker, 'icon speaker-icon'),
       ),
       h('span', { class: 'speaker-label' }, 'לשמוע שוב'),
@@ -212,7 +267,7 @@ export function mountChooseGame(
           ...(dimmed ? { 'aria-disabled': 'true' } : {}),
           onclick: () => void onChoose(option),
         },
-        h('span', { class: 'choice-text' }, option),
+        optionText(option),
         right ? h('span', { class: 'check-badge' }, icon(ICONS.check)) : null,
       );
       grid.appendChild(btn);
@@ -221,7 +276,17 @@ export function mountChooseGame(
   }
 
   function introView() {
-    return startScreen({ index: progress.index, total: items.length, onStart: start, onRestart: restart });
+    const screen = startScreen({ index: progress.index, total: items.length, onStart: start, onRestart: restart, labels: texts });
+    const note = voiceNote();
+    if (note) screen.appendChild(note);
+    return screen;
+  }
+
+  /** "אין קול בערבית במכשיר הזה" when the device can't speak a language of the list. */
+  function voiceNote() {
+    if (silent.size === 0) return null;
+    const names = foreign.filter((l) => silent.has(l)).map((l) => LANGUAGES[l].name);
+    return h('p', { class: 'muted choose-novoice' }, `אין קול ב${names.join(' וב')} במכשיר הזה`);
   }
 
   function endView() {
@@ -230,7 +295,7 @@ export function mountChooseGame(
       { class: 'stage center end' },
       icon(ICONS.star, 'icon end-star'),
       h('h1', { class: 'title', tabindex: -1 }, 'כל הכבוד!'),
-      h('p', { class: 'muted big' }, items.length === 1 ? 'השלמת את המילה' : `השלמת את כל ${items.length} המילים`),
+      h('p', { class: 'muted big' }, texts.done(items.length)),
       h(
         'div',
         { class: 'points-chip large' },
@@ -284,13 +349,13 @@ export function mountChooseGame(
       h(
         'span',
         { class: 'word-tile right' },
-        h('span', { class: 'choice-text' }, round.word),
+        optionText(round.word),
         h('span', { class: 'check-badge' }, icon(ICONS.check)),
       ),
       h(
         'span',
         { class: 'word-contrast-tried' },
-        ...round.tried.map((w) => h('span', { class: 'word-tile crossed' }, h('span', { class: 'choice-text' }, w))),
+        ...round.tried.map((w) => h('span', { class: 'word-tile crossed' }, optionText(w))),
       ),
     );
   }

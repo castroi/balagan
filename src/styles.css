@@ -1857,3 +1857,22 @@ body:has(.screen.edit) {
 .preview-q {
   font-weight: 700;
 }
+
+/* ---------- איזו אות? (letters): Choose Word's screen with one big letter per button ---------- */
+.game.letters .choice {
+  min-height: 92px;
+  font-size: 52px;
+}
+
+.game.letters .word-tile {
+  font-size: 40px;
+}
+
+/* English letters in the UI font; Arabic already gets its own font from :lang(ar). */
+.choice-text:lang(en) {
+  font-family: var(--ui-font);
+}
+
+.choose-novoice {
+  text-align: center;
+}

@@ -30,8 +30,15 @@ const currentWord = async (page: Page, id: string) => {
   // A flashcard ([Hebrew, foreign, reading?]): its Hebrew side is spoken first.
   if (Array.isArray(item)) return item[0] as string;
   // A quiz question: the question is spoken.
-  const it = item as { word?: string; q?: string };
-  return (it.word ?? it.q)!;
+  // A letter line ({ l, w, s? }): the right letter is the option to tap.
+  const it = item as { word?: string; q?: string; l?: string };
+  return (it.word ?? it.q ?? it.l)!;
+};
+
+/** What the voice says for the current item: a letter line's name (`s`) when it has one. */
+const spokenWord = async (page: Page, id: string) => {
+  const { item } = await savedRound(page, id);
+  return (item as { s?: string } | null)?.s ?? currentWord(page, id);
 };
 
 async function placeLetters(page: Page, id: string) {
@@ -84,6 +91,7 @@ const GAMES = [
     points: 10,
     unit: 'שאלה',
   },
+  { id: 'letters', text: 'ب ت\nد ذ (دال)\nb d', finish: solveAndSkip(tapRightWord), points: 10, unit: 'אות' },
 ];
 
 const card = (page: Page, id: string) => page.locator(`.card[data-plugin="${id}"]`);
@@ -146,7 +154,7 @@ for (const game of GAMES) {
       expect(saved.points).toBe(game.points);
       expect(saved.progress).toMatchObject({ index: 0, roundPoints: 0, done: false });
       expect([...saved.progress.order].sort()).toEqual([0, 1, 2]);
-      await expect.poll(async () => (await spoken(page)).at(-1)).toBe(await currentWord(page, game.id));
+      await expect.poll(async () => (await spoken(page)).at(-1)).toBe(await spokenWord(page, game.id));
 
       // Leaving now resumes the new round (word 1), so no restart button yet.
       await page.getByRole('button', { name: 'חזרה לבית' }).click();

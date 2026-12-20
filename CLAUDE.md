@@ -93,7 +93,7 @@ Each rule has a one-line **why**. Don't change a rule without understanding its 
 | Add points and save progress in one `ctx.commit(progress, points)` | Points are never counted twice after a reload |
 | Words/items order random per round; a new round (restart or "לשחק שוב") never starts with the word just played (`newProgress(keys, rng, notFirst)`), unless it's the only one; never show the answer directly (exception: flashcards turn over to the answer by design) | Real practice, not memorizing positions; a kid who restarts after a hard word mustn't get it straight back (a plain shuffle did that 1 time in N) |
 
-**Required tests for each activity:** editor validation (`parse`), game logic, and `deserialize` of stored/shared data (Vitest in `tests/unit/`), plus one smoke test in `tests/e2e/` that plays one item. Add the new game to `GAMES` in `tests/e2e/restart.spec.ts` (continue/restart on the start screen). `npm run test:coverage` prints the coverage report (CI uploads it as `coverage-report`); Choose Word's `parse.ts` and `round.ts` and the Quiz's `parse.ts` must stay at 95% or more.
+**Required tests for each activity:** editor validation (`parse`), game logic, and `deserialize` of stored/shared data (Vitest in `tests/unit/`), plus one smoke test in `tests/e2e/` that plays one item. Add the new game to `GAMES` in `tests/e2e/restart.spec.ts` (continue/restart on the start screen). `npm run test:coverage` prints the coverage report (CI uploads it as `coverage-report`); Choose Word's `parse.ts` and `round.ts`, the Quiz's `parse.ts` and Which Letter's `parse.ts` must stay at 95% or more.
 
 **Release:** bump the version in `package.json` (new activity or feature = minor, e.g. 1.0.0 → 1.1.0; fixes = patch), then run the "Manual checks on real phones" list in `README.md`.
 
@@ -203,6 +203,23 @@ Multiple-choice questions. A different kind of game: its own parser and view; th
 | Points 10 / 7 / 5 as in the other games | One scoring system |
 | Saved progress is keyed by each full question (question, answers and the correct one) | Changing a question starts a fresh round |
 | Home card tiles א / ב / ג; the edit screen counts "שאלות" (`countLabel`) | Shows it's multiple choice; "מילים" would be wrong |
+
+## Which letter? (איזו אות?) — decisions
+
+Hear a letter, tap it among 2–4 big letters. Any of the app's languages: Hebrew, Arabic or English. Its own parser (`letters/parse.ts`); the game is Choose Word's screen and round logic (`mountChooseGame` with `ChooseViewOptions`: the voice's language and text per item, "אות" labels, the `letters` class).
+
+| Rule | Why |
+|---|---|
+| One activity for every language (`id: letters`); the letters decide the voice (Hebrew letters → Hebrew, Arabic → Arabic, Latin → English); a line with two scripts is an error; lines in different languages may share a list | Arabic now, English later, with no setting; a voice must never read another language's letter |
+| Each line = the right letter first, then 1–3 wrong letters, the same separators as Choose Word; then optionally, in one pair of parentheses at the end, what the voice says (the letter's name, same language, up to 20 characters) — otherwise the letter itself is spoken | A device voice reads a name ("ذال", "bee") reliably, a lone letter not always; the parent picks the confusions (د/ذ, b/d) |
+| One letter per option: a Hebrew tile (letter + niqqud + geresh), an Arabic letter with up to 3 harakat (no tatweel, lam-alef is two letters), or one Latin letter; case matters (B ≠ b) | Letters, not syllables or words; Hebrew niqqud keeps vowel practice possible |
+| Duplicates and the 2-option and mixed-niqqud warnings as in Choose Word | Same fairness rules |
+| Up to 20 lines in the editor; stored and shared data only against a safety cap of 100 (`STORED_MAX_LETTERS`) | Like the flashcards: a later raise must load in this version |
+| Stored as `{ l, w, s? }` per line | Short keys keep the share link short |
+| Options in two columns, letters 52px in 92px-tall buttons; the speaker 104px (compact) | Big targets for young kids; 4 options and the contrast card fit 360×640 |
+| No voice for a language on this device: "אין קול ב<שפה> במכשיר הזה" on the start screen; the game still runs (silent) | The kid often plays on another phone than the one the letters were typed on |
+| Saved progress is keyed by the full lines | Changing a line starts a fresh round |
+| Home card tiles ב / כ; the edit screen counts "אותיות" | Shows it's about letters |
 
 ## Short share link — decisions
 
