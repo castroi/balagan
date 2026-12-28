@@ -1887,3 +1887,225 @@ body:has(.screen.edit) {
 .voice-missing {
   text-align: center;
 }
+
+/* ---------- כפל וחילוק (multiplication): exercise, picture and answers, fitting 360×640 ---------- */
+.game.mul .mul-question {
+  align-items: center;
+}
+
+.mul-equation {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 36px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.mul-answer {
+  min-width: 76px;
+  height: 56px;
+  padding: 0 8px;
+  border-radius: 14px;
+  border: 3px dashed var(--line);
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mul-answer.right {
+  border: 3px solid var(--ink);
+  background: var(--correct);
+}
+
+.mul-answer.wrong {
+  border: 3px solid var(--ink);
+  background: var(--wrong);
+  animation: shake 0.45s ease;
+}
+
+/* Always this tall, so the buttons below stay in place when the picture appears. */
+.mul-help {
+  width: 100%;
+  height: 172px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.mul-groups {
+  --dot-size: 15px;
+  --pad: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mul-groups.small {
+  --dot-size: 8px;
+  --pad: 1px;
+  gap: 2px;
+}
+
+.mul-group {
+  display: flex;
+  gap: calc(var(--dot-size) * 0.35);
+  padding: var(--pad) 6px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.mul-dot {
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+}
+
+.mul-group.extra .mul-dot {
+  border-color: var(--ink);
+  background: var(--tile);
+}
+
+/* 9 groups shown as 10 with one taken away: empty circles. */
+.mul-group.away {
+  background: transparent;
+}
+
+.mul-group.away .mul-dot {
+  border: 1px dashed var(--line);
+  background: transparent;
+}
+
+.mul-caption,
+.mul-hint {
+  margin: 0;
+  line-height: 1.3;
+}
+
+.mul-caption {
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.mul-hint {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.mul-triangle {
+  position: relative;
+  width: 190px;
+  height: 136px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: space-between;
+  justify-items: center;
+  padding: 34px 22px 8px;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.mul-triangle::before,
+.mul-triangle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--ink);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.mul-triangle::after {
+  inset: 6px 6px 3px;
+  background: var(--surface);
+}
+
+.mul-corner {
+  position: relative;
+  z-index: 1;
+  min-width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mul-corner.top {
+  grid-column: 1 / -1;
+}
+
+.mul-corner.missing {
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  background: var(--tile);
+}
+
+.mul-corner.missing.shown {
+  background: var(--correct);
+}
+
+.choices.mul-options {
+  padding: 10px;
+  gap: 12px;
+}
+
+.choices.mul-options .choice {
+  min-height: 72px;
+  font-family: var(--ui-font);
+  font-size: 34px;
+}
+
+.mul-keypad {
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px;
+  border-radius: 24px;
+  background: var(--tray);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px 8px;
+}
+
+.mul-key {
+  height: 48px;
+  padding: 0;
+  border-radius: 14px;
+  border: 3px solid var(--ink);
+  background: var(--tile);
+  box-shadow: 0 3px 0 var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.mul-key:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.mul-key.delete {
+  background: var(--surface);
+}
+
+.mul-key.submit {
+  background: var(--accent);
+  color: #fff;
+}
+
+.mul-key.submit[aria-disabled='true'] {
+  opacity: 0.5;
+}
+
+.preview-facts {
+  white-space: pre-wrap;
+  text-align: right;
+}
