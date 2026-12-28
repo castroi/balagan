@@ -105,11 +105,13 @@ test('a new fact: picture and 4 answers; a wrong one dims, the right one gives p
 test('choosing without a picture: it appears after a mistake, and the answers stay in place', async ({ page }) => {
   await playAt(page, '6x8', 1, 8);
   await expect(page.locator('.mul-groups')).toHaveCount(0);
-  const before = await options(page).first().boundingBox();
+  // The answers' tray, not a button: a wrong button shakes, so its own position changes for a moment.
+  const tray = page.locator('.mul-options');
+  const before = await tray.boundingBox();
   const shown = await options(page).locator('.choice-text').allTextContents();
   await options(page).nth(shown.findIndex((t) => t !== '48')).click();
   await expect(page.locator('.mul-hint')).toHaveText('5 × 8 + 8');
-  expect((await options(page).first().boundingBox())!.y).toBeCloseTo(before!.y, 0);
+  expect(await tray.boundingBox()).toEqual(before);
 });
 
 test('typing: a mistake shows the answer, and typing it goes on', async ({ page }) => {
