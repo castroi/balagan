@@ -4,8 +4,8 @@ import { SHARE_FORMAT_VERSION } from './share-codec.js';
 /** How long the function waits for the service (the app waits 8 s in all). */
 export const SERVICE_TIMEOUT_MS = 6000;
 
-/** Longest expiry the server accepts (the app asks for 7 days; a day of clock difference is allowed). */
-export const MAX_EXPIRY_DAYS = 8;
+/** Longest expiry the server accepts (the app asks for up to 30 days, `MAX_SHORT_LINK_DAYS`; a day of clock difference is allowed). */
+export const MAX_EXPIRY_DAYS = 31;
 /** A full week at every activity's limits is about 22k characters. */
 export const MAX_LINK_LENGTH = 64_000;
 

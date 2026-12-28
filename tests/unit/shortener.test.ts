@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   createShortLink,
   expiryFrom,
+  MAX_SHORT_LINK_DAYS,
+  parseShortLinkDays,
   SHORT_LINK_DAYS,
   uniqueLink,
   type ShortenerProvider,
@@ -28,9 +30,20 @@ describe('createShortLink', () => {
       calls.push([url, expiresAt]);
       return 'https://sho.rt/abc';
     });
-    const link = await createShortLink('https://example.app/#import=1.x', provider, NOW);
+    const link = await createShortLink('https://example.app/#import=1.x', 7, provider, NOW);
     expect(link).toEqual({ url: 'https://sho.rt/abc', expiresAt: expiryFrom(NOW) });
     expect(calls).toEqual([[uniqueLink('https://example.app/#import=1.x', NOW), expiryFrom(NOW)]]);
+  });
+
+  it('expires after the number of days the parent chose', async () => {
+    const link = await createShortLink('https://example.app/', 30, fakeProvider(async () => 'https://sho.rt/abc'), NOW);
+    expect(link.expiresAt.toISOString()).toBe('2026-12-11T21:14:00.000Z');
+  });
+
+  it('accepts only a whole number of days from 1 to 30', () => {
+    expect(MAX_SHORT_LINK_DAYS).toBe(30);
+    expect(['1', '7', ' 14 ', '30'].map(parseShortLinkDays)).toEqual([1, 7, 14, 30]);
+    for (const bad of ['', '0', '31', '-3', '2.5', '1e1', 'abc']) expect(parseShortLinkDays(bad)).toBeNull();
   });
 
   it('makes every request a new link, and the content still loads from it', () => {
@@ -49,7 +62,7 @@ describe('createShortLink', () => {
       (_url, _expiry, signal) =>
         new Promise<string>(() => signal.addEventListener('abort', () => (aborted = true))),
     );
-    await expect(createShortLink('https://example.app/', provider, NOW, 20)).rejects.toThrow('timeout');
+    await expect(createShortLink('https://example.app/', 7, provider, NOW, 20)).rejects.toThrow('timeout');
     expect(aborted).toBe(true);
   });
 
@@ -57,7 +70,7 @@ describe('createShortLink', () => {
     const provider = fakeProvider(async () => {
       throw new Error('down');
     });
-    await expect(createShortLink('https://example.app/', provider, NOW)).rejects.toThrow('down');
+    await expect(createShortLink('https://example.app/', 7, provider, NOW)).rejects.toThrow('down');
   });
 });
 

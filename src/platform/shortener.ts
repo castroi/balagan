@@ -22,10 +22,19 @@ export interface ShortLink {
 /** The provider the app uses: the server function, with the service from `shorteners/service.ts`. */
 export const SHORTENER: ShortenerProvider = viaServer(createService());
 
-/** A short link stops working this many days after it is made. */
+/** A short link stops working this many days after it is made, unless the parent chooses otherwise. */
 export const SHORT_LINK_DAYS = 7;
+/** The most days the parent can choose (the server's limit, `MAX_EXPIRY_DAYS`, is a day more). */
+export const MAX_SHORT_LINK_DAYS = 30;
 /** Give up on the service after this long; the full link still works. */
 export const SHORTEN_TIMEOUT_MS = 8000;
+
+/** The number of days typed by the parent, or null unless it's a whole number from 1 to `MAX_SHORT_LINK_DAYS`. */
+export function parseShortLinkDays(text: string): number | null {
+  if (!/^\d+$/.test(text.trim())) return null;
+  const days = Number(text);
+  return days >= 1 && days <= MAX_SHORT_LINK_DAYS ? days : null;
+}
 
 export function expiryFrom(now: Date, days = SHORT_LINK_DAYS): Date {
   return new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
@@ -42,14 +51,15 @@ export function uniqueLink(longUrl: string, now: Date): string {
   return url.href;
 }
 
-/** Shortens a link, expiring `SHORT_LINK_DAYS` from `now`; throws on failure or timeout. */
+/** Shortens a link, expiring `days` from `now`; throws on failure or timeout. */
 export async function createShortLink(
   longUrl: string,
+  days: number = SHORT_LINK_DAYS,
   provider: ShortenerProvider = SHORTENER,
   now: Date = new Date(),
   timeoutMs: number = SHORTEN_TIMEOUT_MS,
 ): Promise<ShortLink> {
-  const expiresAt = expiryFrom(now);
+  const expiresAt = expiryFrom(now, days);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
