@@ -10,12 +10,13 @@ Assignment types:
 - **How do you say?** (איך אומרים?): flashcards for words in another language. The card shows a Hebrew word; a tap turns it over to the word in Arabic or English, spoken by that language's device voice. Then the kid answers "ידעתי" or "עוד לא"; "עוד לא" cards come back at the end. A switch on the start screen turns the cards around: the foreign word first, and the kid says what it means in Hebrew. Each line: Hebrew `|` the word in its own letters `|` how to read it in Hebrew letters (optional), e.g. `דוד | خَال | חַ׳אל` or `ילד | child`.
 - **Quiz** (חידון): up to 30 multiple-choice questions, each with 2–4 answers and one correct. Questions come in random order, and so do the answers of each question. The parent pastes the questions as they appear on a worksheet — a question on its own line, then its answers (`א. … ב. … ג. … ד. …`, on one line or one per line) — and marks the correct answer with `*` at its end, e.g. `א. דמוקרטיה* ב. מונרכיה ג. תיאוקרטיה ד. קומוניזם`.
 - **Which letter?** (איזו אות?): a letter is spoken and the kid taps it among 2–4 big letters — in Hebrew, Arabic or English (the letters decide the voice). The parent writes the right letter first, then 1–3 wrong ones, and optionally what the voice says in parentheses (the letter's name), e.g. `ذ د ز ر (ذال)`, `b d p q` or `בּ כּ פּ (בֵּית)`.
+- **Multiplication and division** (כפל וחילוק): facts up to 100. The parent types only which tables to learn, in order, e.g. `2, 10, 5`, and the app builds the questions. A new fact starts with a picture of equal groups and four close answers; then the kid chooses without the picture, types the answer, and finally solves the matching division. What the kid already knows is remembered on the device.
 
 The home screen shows only the activities that have content this week; new activities appear on the edit screen.
 
 On the edit screen, **שיתוף קישור** shares the full link. For WhatsApp, **יצירת קישור קצר** makes a short link through tny.lv (the full link is sent to that service), valid for 7 days unless you change the number of days above the button (1 to 30); tap again to share it. The Import box needs the full link. The short link is made by a small Vercel function (`api/shorten.ts`, included in the free Hobby plan), so it works only on the deployed site and previews, not with `npm run dev`.
 
-On the edit screen, **הגדרות** sets how long the popup after a word stays when it shows a right/wrong pair — a letter pair in Confusing Letters, a word pair in Choose Word, or the right answer next to the tried ones in the Quiz (1.5–8 seconds, default 3). Every other popup keeps its normal length. It's saved on that device only.
+On the edit screen, **הגדרות** sets how long the popup after a word stays when it shows a right/wrong pair — a letter pair in Confusing Letters, a word pair in Choose Word, the right answer next to the tried ones in the Quiz, or the solved exercise after a mistake in Multiplication (1.5–8 seconds, default 3). Every other popup keeps its normal length. It's saved on that device only.
 
 ## Run it on your computer
 
@@ -61,6 +62,7 @@ src/
     choose-word/           parse + validation, round logic, game screen, editor preview, plugin object
     flashcards/            "איך אומרים?": parse + validation, round logic (with repeats), card screen, preview, plugin object
     quiz/                  "חידון": parse + validation, game screen (Choose Word's round logic), preview, plugin object
+    multiplication/        "כפל וחילוק": parse, facts and hints, round logic (what the kid knows), game screen, preview, plugin object
     letters/               "איזו אות?": parse + validation, preview, plugin object (Choose Word's game screen)
   ui/          home screen, edit screen, dialogs
 tests/unit/    unit tests (Vitest)
@@ -91,9 +93,10 @@ Automated tests can't cover these:
 - [ ] Quiz with a 100-character question and four 30-character answers on the smallest phone: no scrolling, answers easy to tap; the speaker reads the question and the answers with their letters in an acceptable way.
 - [ ] "איזו אות?" on iPhone and Android: the Arabic, English and Hebrew voices say each letter's name (in parentheses) in an acceptable way; check what the voice says for a bare letter with no name before relying on it. The Arabic letters show in the Arabic font, big and easy to tap.
 - [ ] Scrambled Words with Arabic words (e.g. `دورة`, `رادار`) and English words (e.g. `book`): the right voice says each word, Arabic tiles show in the Arabic font and look as in the word, English slots fill from left to right.
+- [ ] "כפל וחילוק" on iPhone and Android: the voice reads the numbers clearly ("3 פעמים 4", "6 כפול 8", "48 חלקי 6"); the number pad is easy to tap.
 - [ ] Tap and drag both work; the page doesn't scroll while dragging.
 - [ ] Edit screen → הגדרות: the time the letter pair stays after a word feels right for the kid.
-- [ ] Share link with a full week of all six activities (20 words each, 4 options per Choose Word line, 30 three-part Arabic cards with harakat at the 20-character limit, 30 quiz questions with 4 answers, 20 letter lines with 4 letters and a name), sent and opened from WhatsApp, loads all six.
+- [ ] Share link with a full week of all seven activities (20 words each, 4 options per Choose Word line, 30 three-part Arabic cards with harakat at the 20-character limit, 30 quiz questions with 4 answers, 20 letter lines with 4 letters and a name), sent and opened from WhatsApp, loads all seven.
 - [ ] Preview deploy: the function runs. In Vercel → the deployment → Functions, `api/shorten` is listed, and after one tap on "יצירת קישור קצר" its log shows no error (e.g. no `ERR_MODULE_NOT_FOUND`).
 - [ ] Edit screen → "יצירת קישור קצר" on the live site (iPhone and Android): the short link and its expiry date appear (also with a changed number of days, e.g. 30: check that tny.lv accepts it), "שיתוף הקישור הקצר" opens the share sheet, and the link opened from WhatsApp loads the content. If it says it couldn't make the link, check the function's log in Vercel (Project → Logs, `/api/shorten`).
 - [ ] Edit screen → "הוספת ניקוד" on the live site (iPhone and Android): type 5–10 plain words, tap "ניקוד", the sheet shows the options with readable niqqud, a choice can be changed, "העתקה" copies them and they paste into an activity. If it fails, check whether Dicta changed its address (`NAKDAN_URL` in `src/platform/nakdan.ts`).

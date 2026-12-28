@@ -15,6 +15,7 @@ export const ICONS = {
   chevron: svg('<path d="M6 9l6 6 6-6"/>'),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   again: svg('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'),
+  backspace: svg('<path d="M9 5h11v14H9l-6-7z"/><path d="M12.5 9.5l4 5"/><path d="M16.5 9.5l-4 5"/>'),
   link: svg(
     '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
   ),

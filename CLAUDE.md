@@ -1,6 +1,6 @@
 # Balagan (בלגן) — project rules
 
-Hebrew writing practice — and words in another language (Arabic, English) — for one kid (up to age 10) on a phone. A parent pastes the week's content; the kid plays. Static site on Vercel, no database; one small Vercel function (`api/shorten.ts`) only for short links.
+Hebrew writing practice — plus words in another language (Arabic, English) and multiplication tables — for one kid (up to age 10) on a phone. A parent pastes the week's content; the kid plays. Static site on Vercel, no database; one small Vercel function (`api/shorten.ts`) only for short links.
 
 Each rule has a one-line **why**. Don't change a rule without understanding its reason; if a rule must change, update this file in the same change.
 
@@ -91,9 +91,9 @@ Each rule has a one-line **why**. Don't change a rule without understanding its 
 | Never change an activity's `id` | It's the key in storage and in share links |
 | Bump `dataVersion` when the data shape changes; `deserialize` keeps reading old versions | Saved data and old links keep working |
 | Add points and save progress in one `ctx.commit(progress, points)` | Points are never counted twice after a reload |
-| Words/items order random per round; a new round (restart or "לשחק שוב") never starts with the word just played (`newProgress(keys, rng, notFirst)`), unless it's the only one; never show the answer directly (exception: flashcards turn over to the answer by design) | Real practice, not memorizing positions; a kid who restarts after a hard word mustn't get it straight back (a plain shuffle did that 1 time in N) |
+| Words/items order random per round; a new round (restart or "לשחק שוב") never starts with the word just played (`newProgress(keys, rng, notFirst)`), unless it's the only one; never show the answer directly (exceptions, by design: flashcards turn over to the answer; כפל וחילוק shows it after a typed mistake, to be copied) | Real practice, not memorizing positions; a kid who restarts after a hard word mustn't get it straight back (a plain shuffle did that 1 time in N) |
 
-**Required tests for each activity:** editor validation (`parse`), game logic, and `deserialize` of stored/shared data (Vitest in `tests/unit/`), plus one smoke test in `tests/e2e/` that plays one item. Add the new game to `GAMES` in `tests/e2e/restart.spec.ts` (continue/restart on the start screen). `npm run test:coverage` prints the coverage report (CI uploads it as `coverage-report`); Choose Word's `parse.ts` and `round.ts`, the Quiz's `parse.ts` and Which Letter's `parse.ts` must stay at 95% or more.
+**Required tests for each activity:** editor validation (`parse`), game logic, and `deserialize` of stored/shared data (Vitest in `tests/unit/`), plus one smoke test in `tests/e2e/` that plays one item. Add the new game to `GAMES` in `tests/e2e/restart.spec.ts` (continue/restart on the start screen); a game whose round isn't a random order of saved items (כפל וחילוק) tests the same thing in its own spec. `npm run test:coverage` prints the coverage report (CI uploads it as `coverage-report`); Choose Word's `parse.ts` and `round.ts`, the Quiz's `parse.ts` and Which Letter's `parse.ts` must stay at 95% or more.
 
 **Release:** bump the version in `package.json` (new activity or feature = minor, e.g. 1.0.0 → 1.1.0; fixes = patch), then run the "Manual checks on real phones" list in `README.md`.
 
@@ -225,6 +225,28 @@ Hear a letter, tap it among 2–4 big letters. Any of the app's languages: Hebre
 | No voice for a language on this device: "אין קול ב<שפה> במכשיר הזה" on the start screen; the game still runs (silent) | The kid often plays on another phone than the one the letters were typed on |
 | Saved progress is keyed by the full lines | Changing a line starts a fresh round |
 | Home card tiles ב / כ; the edit screen counts "אותיות" | Shows it's about letters |
+
+## Multiplication and division (כפל וחילוק) — decisions
+
+Facts up to 10 × 10. A different kind of game: the app builds the questions. Pure logic in `facts.ts` (facts, hints, wrong answers) and `round.ts` (what the kid knows, which questions a round asks); its own view, with the start screen, scoring, sounds, speech and the Quiz's top layout shared.
+
+| Rule | Why |
+|---|---|
+| The parent types only the tables (1–10) in learning order, e.g. `2, 10, 5`; anything else, also `2-5`, is an error. Stored as `{ tables }` | Nothing to prepare each week; a range typed with "-" must not silently become two tables |
+| 6×8 and 8×6 are one fact (`factKey`); a fact shared by two tables belongs to the first. `a × b` means `a` groups of `b` | 55 facts instead of 100; learning one is learning both |
+| Order inside a table: 1–5 groups, 10, then 6, 9, 7, 8 (`GROUPS_ORDER`) | Starts from adding (3×4 = 4+4+4), which the kid already does; the later ones are built from known ones (6×8 = 5×8 + 8) |
+| Each fact climbs: 4 answers with a picture and a hint → 4 answers without → typing → division → review of both. A step up needs an answer without a mistake; a mistake goes one step back (from division or review: back to typing) | Choosing introduces a fact, recalling makes it stick (the plan agreed with the owner); one ladder is easy to follow |
+| Division opens only in a round after the fact was typed correctly, and shows as a triangle with a missing number; division is written `48 : 6` | Division is the same fact seen from the other side; `:` is how Israeli schools write it |
+| A round is 10 questions: up to 7 about known facts, the rest about the first 3 facts not known yet, never the same fact twice in a row. With nothing known, the same 3 facts repeat | Few new facts among known ones; a beginner needs fewer facts, more often. The numbers are judgment, not research |
+| Wrong answers are real mistakes: one group more or less, or adding instead of multiplying (3×4 → 7) | Far-off numbers can be ruled out without knowing the answer |
+| Choosing wrong: the usual orange shake and dimming, and the picture appears. Typing wrong: the picture and the answer appear, and the kid types it; that counts as one mistake | A kid can't get stuck on a number pad; typing the right answer is the practice |
+| A missed fact comes back 3 questions later (2 near the end) instead of the round's last question | Seen again soon, but not from immediate memory; the round never gets longer |
+| Own number pad, 48px keys, with a ✓ key; typed digits don't redraw the screen | The phone keyboard would cover the exercise; checking automatically would give away the number of digits |
+| The space for the picture is always kept (`.mul-help`) | Buttons must not move under the kid's finger |
+| What the kid knows (`levels`, in the saved progress) is kept across rounds, restarts and changes of the tables; "ניקוי" removes it (with undo). It never goes into the share link | Months of practice must survive adding a table; it belongs to the kid's device |
+| The home card shows known facts ("יודעים 3 מתוך 19 תרגילים"), not the round | The parent sees real progress |
+| No timer | Speed only after accuracy |
+| Points 10 / 7 / 5 and the popup time as in the other games | One scoring system |
 
 ## Short share link — decisions
 
