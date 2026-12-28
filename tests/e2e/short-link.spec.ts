@@ -97,6 +97,39 @@ test.describe('short link', () => {
     await expect(page.getByRole('button', { name: 'יצירת קישור קצר' })).toBeVisible();
   });
 
+  test('the number of days can be changed, and a link made before the change is dropped', async ({ page }) => {
+    const expiries: number[] = [];
+    await page.route('**/api/shorten', async (route) => {
+      expiries.push((route.request().postDataJSON() as { expiresAt: number }).expiresAt);
+      await route.fulfill({ contentType: 'application/json', body: '{"shorturl":"https://tny.lv/t1"}' });
+    });
+    const daysAhead = (i: number) => Math.round((expiries[i] - Date.now() / 1000) / (24 * 60 * 60));
+    await openEdit(page);
+    await saveWords(page, 'כַּעַס');
+    const days = page.getByLabel('כמה ימים הקישור הקצר יעבוד');
+    const make = page.getByRole('button', { name: 'יצירת קישור קצר' });
+    const share = page.getByRole('button', { name: 'שיתוף הקישור הקצר' });
+    await expect(days).toHaveValue('7');
+
+    await make.click();
+    await expect(share).toBeVisible();
+    expect(daysAhead(0)).toBe(7);
+
+    await days.fill('14');
+    await expect(page.locator('.msg.warning')).toHaveText('מספר הימים השתנה — צרו קישור קצר חדש.');
+    await make.click();
+    await expect(share).toBeVisible();
+    expect(daysAhead(1)).toBe(14);
+
+    for (const bad of ['', '0', '31', '2.5']) {
+      await days.fill(bad);
+      await make.click();
+      await expect(page.locator('.msg.warning')).toHaveText('מספר הימים צריך להיות מספר שלם בין 1 ל־30.');
+      await expect(days).toBeFocused();
+    }
+    expect(expiries).toHaveLength(2);
+  });
+
   test('pasting a short link into the Import box explains what to do', async ({ page }) => {
     await openEdit(page);
     await page.locator('#import-input').fill('https://tny.lv/eJLj4');

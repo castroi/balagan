@@ -464,6 +464,31 @@ body:has(.screen.edit) {
   gap: 6px;
 }
 
+/* How many days the short link works. */
+.days-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.days-input {
+  flex: none;
+  width: 84px;
+  min-height: 48px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: #fbfcfe;
+  font: inherit;
+  font-size: 20px;
+  text-align: center;
+}
+
+.days-input[aria-invalid='true'] {
+  border-color: var(--wrong-ink);
+}
+
 /* Short link: selectable, so it can be copied with a long press. */
 .short-url {
   margin: 0;
