@@ -13,7 +13,7 @@ Assignment types:
 
 The home screen shows only the activities that have content this week; new activities appear on the edit screen.
 
-On the edit screen, **שיתוף קישור** shares the full link. For WhatsApp, **יצירת קישור קצר** makes a short link through tny.lv (the full link is sent to that service), valid for 7 days; tap again to share it. The Import box needs the full link. The short link is made by a small Vercel function (`api/shorten.ts`, included in the free Hobby plan), so it works only on the deployed site and previews, not with `npm run dev`.
+On the edit screen, **שיתוף קישור** shares the full link. For WhatsApp, **יצירת קישור קצר** makes a short link through tny.lv (the full link is sent to that service), valid for 7 days unless you change the number of days above the button (1 to 30); tap again to share it. The Import box needs the full link. The short link is made by a small Vercel function (`api/shorten.ts`, included in the free Hobby plan), so it works only on the deployed site and previews, not with `npm run dev`.
 
 On the edit screen, **הגדרות** sets how long the popup after a word stays when it shows a right/wrong pair — a letter pair in Confusing Letters, a word pair in Choose Word, or the right answer next to the tried ones in the Quiz (1.5–8 seconds, default 3). Every other popup keeps its normal length. It's saved on that device only.
 
@@ -95,7 +95,7 @@ Automated tests can't cover these:
 - [ ] Edit screen → הגדרות: the time the letter pair stays after a word feels right for the kid.
 - [ ] Share link with a full week of all six activities (20 words each, 4 options per Choose Word line, 30 three-part Arabic cards with harakat at the 20-character limit, 30 quiz questions with 4 answers, 20 letter lines with 4 letters and a name), sent and opened from WhatsApp, loads all six.
 - [ ] Preview deploy: the function runs. In Vercel → the deployment → Functions, `api/shorten` is listed, and after one tap on "יצירת קישור קצר" its log shows no error (e.g. no `ERR_MODULE_NOT_FOUND`).
-- [ ] Edit screen → "יצירת קישור קצר" on the live site (iPhone and Android): the short link and its expiry date appear, "שיתוף הקישור הקצר" opens the share sheet, and the link opened from WhatsApp loads the content. If it says it couldn't make the link, check the function's log in Vercel (Project → Logs, `/api/shorten`).
+- [ ] Edit screen → "יצירת קישור קצר" on the live site (iPhone and Android): the short link and its expiry date appear (also with a changed number of days, e.g. 30: check that tny.lv accepts it), "שיתוף הקישור הקצר" opens the share sheet, and the link opened from WhatsApp loads the content. If it says it couldn't make the link, check the function's log in Vercel (Project → Logs, `/api/shorten`).
 - [ ] Edit screen → "הוספת ניקוד" on the live site (iPhone and Android): type 5–10 plain words, tap "ניקוד", the sheet shows the options with readable niqqud, a choice can be changed, "העתקה" copies them and they paste into an activity. If it fails, check whether Dicta changed its address (`NAKDAN_URL` in `src/platform/nakdan.ts`).
 - [ ] Installed to the home screen: paste the share link into "קיבלתם קישור?" on the edit screen and the words load into the installed app.
 - [ ] Close the app mid-round and reopen: it continues from the same word, with no extra points.

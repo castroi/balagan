@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { handleShorten } from '../../src/platform/shorten-server';
-import type { ShortenerProvider } from '../../src/platform/shortener';
+import { MAX_SHORT_LINK_DAYS, type ShortenerProvider } from '../../src/platform/shortener';
 import { viaServer } from '../../src/platform/shorteners/via-server';
 import { createService } from '../../src/platform/shorteners/service';
 
@@ -51,7 +51,7 @@ describe('POST /api/shorten', () => {
       post({ url: 'not a url', expiresAt: NOW_S + WEEK_S }),
       post({ url: LINK + 'x'.repeat(64_001), expiresAt: NOW_S + WEEK_S }),
       post({ url: LINK, expiresAt: NOW_S - 1 }),
-      post({ url: LINK, expiresAt: NOW_S + 9 * 24 * 60 * 60 }),
+      post({ url: LINK, expiresAt: NOW_S + 32 * 24 * 60 * 60 }),
       post({ url: LINK, expiresAt: '1795036440' }),
       post('{not json'),
       post(null),
@@ -62,6 +62,13 @@ describe('POST /api/shorten', () => {
     const fromElsewhere = post({ url: LINK, expiresAt: NOW_S + WEEK_S }, 'balagan.example', 'POST', 'https://evil.example');
     expect((await handleShorten(fromElsewhere, service, NOW)).status).toBe(403);
     expect(calls).toEqual([]);
+  });
+
+  it('accepts the longest expiry the app offers', async () => {
+    const { service, calls } = fakeService(async () => 'https://tny.lv/eJLj4');
+    const expiresAt = NOW_S + MAX_SHORT_LINK_DAYS * 24 * 60 * 60;
+    expect((await handleShorten(post({ url: LINK, expiresAt }), service, NOW)).status).toBe(200);
+    expect(calls).toEqual([[LINK, new Date(expiresAt * 1000)]]);
   });
 
   it('answers 502 when the service fails', async () => {

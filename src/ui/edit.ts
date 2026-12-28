@@ -2,7 +2,14 @@ import type { App } from '../app';
 import { PLUGINS } from '../plugins/registry';
 import type { AnyPlugin } from '../plugins/types';
 import { buildShareLink } from '../platform/share-codec';
-import { createShortLink, SHORTENER, SHORT_LINK_DAYS, type ShortLink } from '../platform/shortener';
+import {
+  createShortLink,
+  MAX_SHORT_LINK_DAYS,
+  parseShortLinkDays,
+  SHORTENER,
+  SHORT_LINK_DAYS,
+  type ShortLink,
+} from '../platform/shortener';
 import { APP_VERSION } from '../platform/version';
 import { NEWER_VERSION_MESSAGE } from '../platform/storage';
 import { importedTitles } from '../platform/import';
@@ -374,11 +381,29 @@ function shareSection(app: App, sections: Section[]): HTMLElement {
     shortLabel,
   );
   const shortInfo = h('div', { class: 'share-fallback' });
+  const daysInput = h('input', {
+    id: 'short-link-days',
+    class: 'days-input',
+    type: 'number',
+    inputmode: 'numeric',
+    min: 1,
+    max: MAX_SHORT_LINK_DAYS,
+    step: 1,
+    value: SHORT_LINK_DAYS,
+    dir: 'ltr',
+    autocomplete: 'off',
+  });
+  daysInput.addEventListener('input', () => {
+    daysInput.removeAttribute('aria-invalid');
+    // A link already made keeps its old expiry, so it must not be shared as if it had the new one.
+    setIdle(shortState.kind === 'ready' ? 'מספר הימים השתנה — צרו קישור קצר חדש.' : undefined);
+  });
 
   function setIdle(message?: string, label = 'יצירת קישור קצר') {
     shortState = { kind: 'idle' };
     shortLabel.textContent = label;
     shortBtn.removeAttribute('aria-disabled');
+    daysInput.readOnly = false;
     shortInfo.replaceChildren();
     if (message) {
       shortInfo.appendChild(h('p', { class: 'msg warning' }, message));
@@ -406,19 +431,28 @@ function shareSection(app: App, sections: Section[]): HTMLElement {
       return;
     }
 
+    const days = parseShortLinkDays(daysInput.value);
+    if (days === null) {
+      setIdle(`מספר הימים צריך להיות מספר שלם בין 1 ל־${MAX_SHORT_LINK_DAYS}.`);
+      daysInput.setAttribute('aria-invalid', 'true');
+      daysInput.focus();
+      return;
+    }
     const longLink = currentLink();
     if (!longLink) return;
     shortState = { kind: 'busy' };
     shortLabel.textContent = 'יוצרים קישור…';
     shortBtn.setAttribute('aria-disabled', 'true');
+    daysInput.readOnly = true;
     shortInfo.replaceChildren();
     try {
-      const link = await createShortLink(longLink);
+      const link = await createShortLink(longLink, days);
       // The parent left the edit screen while waiting: its messages belong to this screen.
       if (!shortBtn.isConnected) return;
       shortState = { kind: 'ready', link, longLink };
       shortLabel.textContent = 'שיתוף הקישור הקצר';
       shortBtn.removeAttribute('aria-disabled');
+      daysInput.readOnly = false;
       shortInfo.replaceChildren(
         h('p', { class: 'short-url', dir: 'ltr' }, link.url),
         h('p', { class: 'muted' }, `בתוקף עד ${formatExpiry(link.expiresAt)}`),
@@ -445,7 +479,13 @@ function shareSection(app: App, sections: Section[]): HTMLElement {
     h(
       'p',
       { class: 'muted' },
-      `קישור קצר (נוח לוואטסאפ): התוכן נשלח לשירות ${SHORTENER.name}, והקישור מפסיק לעבוד אחרי ${SHORT_LINK_DAYS} ימים.`,
+      `קישור קצר (נוח לוואטסאפ): התוכן נשלח לשירות ${SHORTENER.name}, והקישור מפסיק לעבוד אחרי מספר הימים שכתוב כאן.`,
+    ),
+    h(
+      'div',
+      { class: 'days-row' },
+      h('label', { for: daysInput.id }, `כמה ימים הקישור הקצר יעבוד (1 עד ${MAX_SHORT_LINK_DAYS})`),
+      daysInput,
     ),
     shortBtn,
     shortInfo,
